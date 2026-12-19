@@ -8,8 +8,7 @@ import unittest
 from collections import defaultdict
 from datetime import datetime
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
-                    "data", "ps2_mock_company", "history")
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
 
 def hours(a, b):
