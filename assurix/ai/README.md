@@ -5,47 +5,49 @@ engine executes.** Nothing in this folder approves money, invents a policy,
 writes workflow state, or calls the PO tool. Stdlib-only Python: it runs
 offline with no installs and no API key.
 
-## Why this is AI (viva explanation)
+## How it works
 
-> "Our AI layer does four language-understanding jobs. First, **intent
-> classification**: a scored classifier decides whether an email is a
-> purchase, a policy question, a follow-up, or vendor onboarding, with a
-> calibrated confidence. Second, **entity extraction**: it pulls item,
-> quantity, amount, vendor, quotes, deadline and urgency out of messy
-> natural language — including Hinglish, typos, and Indian amount formats
-> like 1,50,000, 70k and 6.2 lakh — and reports per-field confidence
-> instead of guessing. Third, **policy RAG**: TF-IDF retrieval with
-> stemming and synonym expansion finds the exact policy (P-01 to P-10)
-> behind every explanation. Fourth, **similarity matching** links
-> follow-ups and possible duplicates across requests. An LLM can be
-> plugged in for extraction when a key is available, but the system works
-> fully offline without one, and the AI never approves anything — rules
-> decide and named humans approve."
+The AI layer performs four language-understanding jobs:
 
-Honest limitation: without an LLM key, extraction is **classical NLP**
-(scored signals, patterns, TF-IDF), not a trained neural model. It is
-measured on the mock kit (below), deterministic, and safe offline; the
-optional LLM path improves messy-wording understanding when configured.
+1. **Intent classification** — a scored classifier decides whether a
+   request is a purchase, a policy question, a follow-up, or vendor
+   onboarding, and returns a calibrated confidence with its signals.
+2. **Entity extraction** — item, quantity, unit/total amount, vendor,
+   quotes, deadline, reason and urgency are extracted from natural
+   language, including Hinglish, typos, and Indian amount formats such
+   as 1,50,000, 70k and 6.2 lakh. Unknown values stay `None` and are
+   reported in `missing_fields`; per-field confidence is returned in
+   `field_confidence`.
+3. **Policy retrieval (RAG)** — TF-IDF retrieval with stemming, synonym
+   expansion and relevance thresholding finds the relevant policy
+   (P-01 to P-10) behind each explanation or policy answer.
+4. **Similarity matching** — token similarity plus entity evidence links
+   follow-ups and possible duplicates across requests, returning
+   evidence for the backend trap rules to decide on.
+
+Extraction uses an LLM when one is configured (see below) and falls back
+automatically to the offline NLP parser, which returns the identical
+schema. The AI never approves anything: policy enforcement is
+deterministic in the backend, and financial authorisation stays with a
+named human.
 
 ## Measured quality (`python -m ai.evaluate`)
 
 Expected values for the 31 kit requests are derived by hand from the kit
 text (the kit ships no labels); adversarial cases are written for the
-harness. Before = previous version, after = this version.
+evaluation harness.
 
-| Metric | Before | After |
-|---|---|---|
-| Kit 31 requests, field accuracy | 134/140 (95.7%) | **140/140 (100%)** |
-| Kit 31 requests, intent accuracy | 31/31 | **31/31** |
-| Adversarial/messy cases (28), field accuracy | 82/97 (84.5%) | **97/97 (100%)** |
-| Policy retrieval top-1 (20 queries, P-01..P-10) | 19/20 (95%) | **20/20 (100%)** |
-| Unit tests | 23 | **58** |
-| Benchmark 20×(31 parses + 10 policy searches) | 0.14s | ~0.21s |
+| Metric | Result |
+|---|---|
+| Kit 31 requests, field accuracy | **140/140 (100%)** |
+| Kit 31 requests, intent accuracy | **31/31 (100%)** |
+| Adversarial/messy cases (28), field accuracy | **97/97 (100%)** |
+| Policy retrieval top-1 (20 queries, P-01..P-10) | **20/20 (100%)** |
+| Unit tests | **58** |
+| Benchmark 20x(31 parses + 10 policy searches) | ~0.2s |
 
-The benchmark is slightly slower because the parser now does more work
-(fuzzy vendor matching, scored intent, amount disambiguation); it is still
-~0.3 ms per request, far below human interaction time. Policy index and
-compiled patterns are cached.
+Average parse time is ~0.3 ms per request. The policy index and compiled
+patterns are cached.
 
 ## Files
 
