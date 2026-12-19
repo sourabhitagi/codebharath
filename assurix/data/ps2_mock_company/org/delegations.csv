@@ -1,0 +1,5 @@
+approver_id,delegate_id,valid_from,valid_to,scope
+E02,E08,2026-12-01,2026-12-31,department_approval
+E03,E08,2026-12-01,2026-12-31,line_manager_approval
+E04,E18,2026-12-01,2026-12-31,finance_approval
+E10,E11,2026-12-18,2026-12-26,department_approval

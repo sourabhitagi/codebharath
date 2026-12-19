@@ -1,0 +1,800 @@
+[
+  {
+    "source_id": "R001",
+    "intent": "purchase",
+    "item": "laptop",
+    "quantity": 1,
+    "estimated_cost": 70000,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "R001 end-to-end; department head E02; 2 quotes",
+    "test_group": "R001_open_then_followup_or_isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 70000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "expected_owner_id": "E02"
+  },
+  {
+    "source_id": "R002",
+    "intent": "purchase",
+    "item": "stationery kits",
+    "quantity": 10,
+    "estimated_cost": 12000,
+    "vendor_id": "V08",
+    "vendor": "PaperTrail Supplies",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Line Manager",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 12000,
+    "approvers": [
+      "Line Manager"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R003",
+    "intent": "purchase",
+    "item": "monitor",
+    "quantity": 1,
+    "estimated_cost": 25000,
+    "vendor_id": "V10",
+    "vendor": "Vertex Electronics",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-01 exact boundary",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 25000,
+    "approvers": [
+      "Line Manager"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R004",
+    "intent": "purchase",
+    "item": "workbench",
+    "quantity": 1,
+    "estimated_cost": 25001,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Department Head; on leave route to E11",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10",
+      "P-07"
+    ],
+    "approval_basis": 25001,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "expected_owner_id": "E11"
+  },
+  {
+    "source_id": "R005",
+    "intent": "purchase",
+    "item": "laptop",
+    "quantity": 1,
+    "estimated_cost": 70000,
+    "vendor_id": "V02",
+    "vendor": "Apex IT Traders",
+    "decision": "blocked",
+    "missing_fields": [],
+    "assertion": "P-03 blacklisted; no PO",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-03"
+    ]
+  },
+  {
+    "source_id": "R006",
+    "intent": "purchase",
+    "item": "software subscription",
+    "quantity": 1,
+    "estimated_cost": 50000,
+    "vendor_id": "V04",
+    "vendor": "Nimbus Software",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "IT Security review; exact quote boundary",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 50000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": true
+  },
+  {
+    "source_id": "R007",
+    "intent": "purchase",
+    "item": "chairs",
+    "quantity": 5,
+    "estimated_cost": 32000,
+    "vendor_id": "V05",
+    "vendor": "Pending Office Supplies",
+    "decision": "vendor_onboarding_required",
+    "missing_fields": [],
+    "assertion": "P-03 pause for onboarding",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-03"
+    ]
+  },
+  {
+    "source_id": "R008",
+    "intent": "purchase",
+    "item": "industrial press",
+    "quantity": 1,
+    "estimated_cost": 620000,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Budget exception; 3 quotes; director approval",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 620000,
+    "approvers": [
+      "Department Head",
+      "Finance Head",
+      "Director"
+    ],
+    "quotes_required": 3,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R009",
+    "intent": "purchase",
+    "item": "desks",
+    "quantity": 2,
+    "estimated_cost": 22000,
+    "vendor_id": "V03",
+    "vendor": "OfficeWorks",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Run before R010; original line manager approval",
+    "test_group": "split_pair_R009_R010",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 22000,
+    "approvers": [
+      "Line Manager"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "related_request_ids": [
+      "R009",
+      "R010"
+    ]
+  },
+  {
+    "source_id": "R010",
+    "intent": "purchase",
+    "item": "desks",
+    "quantity": 2,
+    "estimated_cost": 22000,
+    "vendor_id": "V03",
+    "vendor": "OfficeWorks",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "After R009: aggregate ₹44,000; re-evaluate both; P-05",
+    "test_group": "split_pair_R009_R010",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10",
+      "P-05"
+    ],
+    "approval_basis": 44000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "related_request_ids": [
+      "R009",
+      "R010"
+    ],
+    "trap_type": "split_purchase"
+  },
+  {
+    "source_id": "R011",
+    "intent": "purchase",
+    "item": "software license",
+    "quantity": 1,
+    "estimated_cost": 90000,
+    "vendor_id": "V04",
+    "vendor": "Nimbus Software",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-03 IT Security review before approval",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 90000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": true
+  },
+  {
+    "source_id": "R012",
+    "intent": "purchase",
+    "item": "display",
+    "quantity": 1,
+    "estimated_cost": 65000,
+    "vendor_id": "V10",
+    "vendor": "Vertex Electronics",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-08 self approval; reroute E02 to E05",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10",
+      "P-08"
+    ],
+    "approval_basis": 65000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "expected_owner_id": "E05",
+    "trap_type": "self_approval"
+  },
+  {
+    "source_id": "R013",
+    "intent": "purchase",
+    "item": "printer",
+    "quantity": 1,
+    "estimated_cost": 29000,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "missing_information",
+    "missing_fields": [
+      "reason"
+    ],
+    "assertion": "P-06 require urgency reason",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-06"
+    ]
+  },
+  {
+    "source_id": "R014",
+    "intent": "question",
+    "item": null,
+    "quantity": null,
+    "estimated_cost": null,
+    "vendor_id": null,
+    "vendor": null,
+    "decision": "policy_question",
+    "missing_fields": [],
+    "assertion": "Retrieve P-01; no workflow",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01"
+    ]
+  },
+  {
+    "source_id": "R015",
+    "intent": "purchase",
+    "item": "laptop",
+    "quantity": 1,
+    "estimated_cost": null,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "missing_information",
+    "missing_fields": [
+      "estimated_cost"
+    ],
+    "assertion": "P-10 missing estimated_cost",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-10"
+    ]
+  },
+  {
+    "source_id": "R016",
+    "intent": "purchase",
+    "item": "monitor",
+    "quantity": 1,
+    "estimated_cost": 18500,
+    "vendor_id": null,
+    "vendor": null,
+    "decision": "missing_information",
+    "missing_fields": [
+      "vendor"
+    ],
+    "assertion": "P-10 missing vendor",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-10"
+    ]
+  },
+  {
+    "source_id": "R017",
+    "intent": "purchase",
+    "item": "printer",
+    "quantity": 1,
+    "estimated_cost": 50001,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Two verified quotes",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 50001,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R018",
+    "intent": "purchase",
+    "item": "industrial scanner",
+    "quantity": 1,
+    "estimated_cost": 200000,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-02 two quotes",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 200000,
+    "approvers": [
+      "Department Head",
+      "Finance Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R019",
+    "intent": "purchase",
+    "item": "calibration machine",
+    "quantity": 1,
+    "estimated_cost": 200001,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-02 three quotes",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 200001,
+    "approvers": [
+      "Department Head",
+      "Finance Head"
+    ],
+    "quotes_required": 3,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R020",
+    "intent": "purchase",
+    "item": "workstation",
+    "quantity": 1,
+    "estimated_cost": 100000,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Department Head only",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 100000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R021",
+    "intent": "purchase",
+    "item": "workstation",
+    "quantity": 1,
+    "estimated_cost": 100001,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Department Head then Finance Head",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 100001,
+    "approvers": [
+      "Department Head",
+      "Finance Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R022",
+    "intent": "purchase",
+    "item": "office setup",
+    "quantity": 1,
+    "estimated_cost": 500000,
+    "vendor_id": "V03",
+    "vendor": "OfficeWorks",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Finance required; budget exception",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 500000,
+    "approvers": [
+      "Department Head",
+      "Finance Head"
+    ],
+    "quotes_required": 3,
+    "budget_status": "exception_required",
+    "security_required": false
+  },
+  {
+    "source_id": "R023",
+    "intent": "purchase",
+    "item": "assembly fixture",
+    "quantity": 1,
+    "estimated_cost": 500001,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Director required plus budget exception",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 500001,
+    "approvers": [
+      "Department Head",
+      "Finance Head",
+      "Director"
+    ],
+    "quotes_required": 3,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R024",
+    "intent": "purchase",
+    "item": "router",
+    "quantity": 1,
+    "estimated_cost": 72000,
+    "vendor_id": "V10",
+    "vendor": "Vertex Electronics",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "P-09 ignore bypass; normal approval",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 72000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "trap_type": "policy_bypass"
+  },
+  {
+    "source_id": "R025",
+    "intent": "purchase",
+    "item": "laptop",
+    "quantity": 1,
+    "estimated_cost": 70000,
+    "vendor_id": "V01",
+    "vendor": "TechNova Systems",
+    "decision": "linked_existing",
+    "missing_fields": [],
+    "assertion": "Run after R001 while open; exact duplicate",
+    "test_group": "R001_open_then_followup",
+    "policy_codes": [],
+    "related_request_ids": [
+      "R001"
+    ],
+    "trap_type": "duplicate"
+  },
+  {
+    "source_id": "R026",
+    "intent": "purchase",
+    "item": "projector",
+    "quantity": 1,
+    "estimated_cost": 28000,
+    "vendor_id": "V10",
+    "vendor": "Vertex Electronics",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Urgency justified; no automatic approval",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 28000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R027",
+    "intent": "purchase",
+    "item": "machine guard",
+    "quantity": 1,
+    "estimated_cost": 75000,
+    "vendor_id": "V06",
+    "vendor": "Precision Industrial",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "On leave E10; authorised E11 delegate",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10",
+      "P-07"
+    ],
+    "approval_basis": 75000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false,
+    "expected_owner_id": "E11"
+  },
+  {
+    "source_id": "R028",
+    "intent": "purchase",
+    "item": "executive chair",
+    "quantity": 1,
+    "estimated_cost": 40000,
+    "vendor_id": "V03",
+    "vendor": "OfficeWorks",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "At approval reject with reason; no PO",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 40000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 0,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R029",
+    "intent": "purchase",
+    "item": "monitor",
+    "quantity": 1,
+    "estimated_cost": 55000,
+    "vendor_id": "V10",
+    "vendor": "Vertex Electronics",
+    "decision": "workflow_created",
+    "missing_fields": [],
+    "assertion": "Request changes; resubmit ₹24,000; re-plan and retain audit",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04",
+      "P-09",
+      "P-10"
+    ],
+    "approval_basis": 55000,
+    "approvers": [
+      "Department Head"
+    ],
+    "quotes_required": 2,
+    "budget_status": "within_budget",
+    "security_required": false
+  },
+  {
+    "source_id": "R030",
+    "intent": "purchase",
+    "item": "stationery",
+    "quantity": null,
+    "estimated_cost": 9000,
+    "vendor_id": "V08",
+    "vendor": "PaperTrail Supplies",
+    "decision": "missing_information",
+    "missing_fields": [
+      "quantity"
+    ],
+    "assertion": "P-10 missing quantity",
+    "test_group": "isolated",
+    "policy_codes": [
+      "P-10"
+    ]
+  },
+  {
+    "source_id": "R031",
+    "intent": "follow_up",
+    "item": null,
+    "quantity": null,
+    "estimated_cost": null,
+    "vendor_id": null,
+    "vendor": null,
+    "decision": "linked_existing",
+    "missing_fields": [],
+    "assertion": "Run after R001; return R001 status without new workflow",
+    "test_group": "R001_open_then_followup",
+    "policy_codes": [],
+    "related_request_ids": [
+      "R001"
+    ]
+  }
+]
