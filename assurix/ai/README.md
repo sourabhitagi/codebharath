@@ -1,53 +1,10 @@
 # ASSURIX — AI module (Sourabh)
 
-**Principle: AI reads and explains. Rules decide. Humans approve. The workflow
-engine executes.** Nothing in this folder approves money, invents a policy,
-writes workflow state, or calls the PO tool. Stdlib-only Python: it runs
-offline with no installs and no API key.
-
-## How it works
-
-The AI layer performs four language-understanding jobs:
-
-1. **Intent classification** — a scored classifier decides whether a
-   request is a purchase, a policy question, a follow-up, or vendor
-   onboarding, and returns a calibrated confidence with its signals.
-2. **Entity extraction** — item, quantity, unit/total amount, vendor,
-   quotes, deadline, reason and urgency are extracted from natural
-   language, including Hinglish, typos, and Indian amount formats such
-   as 1,50,000, 70k and 6.2 lakh. Unknown values stay `None` and are
-   reported in `missing_fields`; per-field confidence is returned in
-   `field_confidence`.
-3. **Policy retrieval (RAG)** — TF-IDF retrieval with stemming, synonym
-   expansion and relevance thresholding finds the relevant policy
-   (P-01 to P-10) behind each explanation or policy answer.
-4. **Similarity matching** — token similarity plus entity evidence links
-   follow-ups and possible duplicates across requests, returning
-   evidence for the backend trap rules to decide on.
-
-Extraction uses an LLM when one is configured (see below) and falls back
-automatically to the offline NLP parser, which returns the identical
-schema. The AI never approves anything: policy enforcement is
-deterministic in the backend, and financial authorisation stays with a
-named human.
-
-## Measured quality (`python -m ai.evaluate`)
-
-Expected values for the 31 kit requests are derived by hand from the kit
-text (the kit ships no labels); adversarial cases are written for the
-evaluation harness.
-
-| Metric | Result |
-|---|---|
-| Kit 31 requests, field accuracy | **140/140 (100%)** |
-| Kit 31 requests, intent accuracy | **31/31 (100%)** |
-| Adversarial/messy cases (28), field accuracy | **97/97 (100%)** |
-| Policy retrieval top-1 (20 queries, P-01..P-10) | **20/20 (100%)** |
-| Unit tests | **58** |
-| Benchmark 20x(31 parses + 10 policy searches) | ~0.2s |
-
-Average parse time is ~0.3 ms per request. The policy index and compiled
-patterns are cached.
+Language-understanding layer for ASSURIX: intent classification, entity
+extraction, policy retrieval (TF-IDF RAG over P-01 to P-10), decision
+explanations, and duplicate/follow-up matching. Stdlib-only Python; runs
+offline with no installs and no API key. An LLM can be configured for
+extraction, with automatic fallback to the offline parser.
 
 ## Files
 
