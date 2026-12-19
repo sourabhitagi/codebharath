@@ -1,0 +1,10 @@
+{
+  "name": "Meridian Components Pvt Ltd",
+  "synthetic": true,
+  "official": false,
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "demo_clock": "2026-12-20T10:00:00+05:30",
+  "budget_snapshot_as_of": "2026-12-20",
+  "note": "Company name and R001 context follow team blueprint. All personnel, budgets, vendor records, historical and request data are fictional fixtures."
+}

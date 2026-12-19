@@ -1,0 +1,11 @@
+id,name,category,status
+V01,TechNova Systems,IT hardware,approved
+V02,Apex IT Traders,IT hardware,blacklisted
+V03,OfficeWorks,Office furniture,approved
+V04,Nimbus Software,Software,approved
+V05,Pending Office Supplies,Office consumables,pending
+V06,Precision Industrial,Industrial tools,approved
+V07,SecureSphere,Cybersecurity,approved
+V08,PaperTrail Supplies,Stationery,approved
+V09,Metro Logistics,Logistics,approved
+V10,Vertex Electronics,Electronic equipment,approved
