@@ -109,7 +109,7 @@ export default function Navbar() {
             ))}
           </div>
           <Link
-            to="/inbox"
+            to="/demo"
             className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:scale-[1.04] ${
               light
                 ? "bg-[#17181C] text-[#F7F5F0] shadow-[0_12px_30px_-14px_rgba(23,24,28,.8)]"

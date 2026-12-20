@@ -8,7 +8,7 @@ from .. import ai_adapter, config, tools_client
 from ..errors import AppError
 from ..models import Request, User, now
 from ..schemas import missing_fields
-from . import audit, reference_data, trap_detector as traps
+from . import allocation, audit, reference_data, trap_detector as traps
 from .planner import plan, release_ready, _finance_owner, _original, _role_id
 from .policy_engine import PolicyInput, evaluate_policy
 from .state_machine import transition, reopen_for_split
@@ -119,6 +119,7 @@ def confirm(session, body, user_id=None, *, revision=None):
         return _link(session, row, original)
 
     row.item, row.quantity, row.amount = body.item, body.quantity, body.estimated_cost
+    allocation.enforce(session, row)  # cumulative department limit, transactional
     row.reason, row.urgent, row.urgent_reason = body.reason, body.urgent, body.urgent_reason
     ref = reference_data.load(session)
     vendor = ref.vendors.get(body.vendor) or ref.vendors.get(body.vendor.casefold())

@@ -137,7 +137,7 @@ export function HeroNarrative() {
                 ASSURIX transforms everyday business requests into intelligent, policy-aware workflows — connecting people, decisions and execution in one seamless system.
               </p>
               <div className="mt-9 flex flex-wrap gap-4">
-                <Link to="/inbox" className="rounded-full bg-[#F7F5F0] px-8 py-4 font-semibold text-[#101114] shadow-[0_18px_44px_-16px_rgba(247,245,240,.5)] transition hover:scale-[1.03] hover:bg-white">Launch Demo</Link>
+                <Link to="/demo" className="rounded-full bg-[#F7F5F0] px-8 py-4 font-semibold text-[#101114] shadow-[0_18px_44px_-16px_rgba(247,245,240,.5)] transition hover:scale-[1.03] hover:bg-white">Launch Demo</Link>
                 <a href="#how" className="rounded-full border border-white/35 px-8 py-4 font-semibold text-[#F7F5F0] backdrop-blur transition hover:scale-[1.03] hover:border-white/70">See the workflow</a>
               </div>
             </Reveal>
@@ -781,7 +781,7 @@ export function FinalCta() {
         <Reveal delay={0.2}>
           <p className="mx-auto mt-7 max-w-2xl text-lg text-[#D8D4CA] md:text-xl">Bring requests, policies, people and execution together with ASSURIX.</p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link to="/inbox" className="rounded-full bg-[#F7F5F0] px-10 py-4 text-lg font-semibold text-[#101114] shadow-[0_22px_54px_-18px_rgba(247,245,240,.5)] transition hover:scale-[1.03] hover:bg-white">Launch Demo</Link>
+            <Link to="/demo" className="rounded-full bg-[#F7F5F0] px-10 py-4 text-lg font-semibold text-[#101114] shadow-[0_22px_54px_-18px_rgba(247,245,240,.5)] transition hover:scale-[1.03] hover:bg-white">Launch Demo</Link>
             <a href="#how" className="rounded-full border border-white/30 px-10 py-4 text-lg font-semibold transition hover:scale-[1.03] hover:border-white/65">See the workflow</a>
           </div>
           <p className="mx-auto mt-12 max-w-3xl font-display text-lg font-medium text-[#C9C6BE]">AI reads and explains. Rules decide. Humans approve. The workflow engine executes.</p>

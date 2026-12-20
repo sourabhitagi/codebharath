@@ -7,7 +7,7 @@ const FOOTER_LINKS = [
   ["Sandbox", "/#sandbox"],
   ["Control", "/#control"],
   ["Analytics", "/#analytics"],
-  ["Demo", "/inbox"],
+  ["Demo", "/demo"],
 ];
 
 export default function Footer() {
@@ -48,7 +48,7 @@ export default function Footer() {
             <li>31 demo requests · 300 past cases</li>
             <li>Human authorisation · complete audit history</li>
           </ul>
-          <Link to="/inbox" className="mt-7 inline-block rounded-full bg-[#F7F5F0] px-6 py-3 font-semibold text-[#101114] transition hover:scale-[1.03] hover:bg-white">
+          <Link to="/demo" className="mt-7 inline-block rounded-full bg-[#F7F5F0] px-6 py-3 font-semibold text-[#101114] transition hover:scale-[1.03] hover:bg-white">
             Launch Demo
           </Link>
         </div>

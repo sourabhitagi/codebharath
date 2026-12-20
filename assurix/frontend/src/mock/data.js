@@ -1,37 +1,38 @@
 // Mock kit data — used ONLY when the FastAPI backend is unreachable.
 // Fictional Meridian Components Pvt Ltd (PS2 starter kit). No real data.
+// Reference data mirrors the seeded backend kit (data/ps2_mock_company).
 export const VENDORS = {
-  "Sahyadri Office Supplies": { status: "approved", cat: "Office" },
   "TechNova Systems": { status: "approved", cat: "IT hardware" },
-  "Karnataka Furniture Works": { status: "approved", cat: "Furniture" },
-  "CloudDesk Software": { status: "approved", cat: "Software" },
-  "Greenleaf Stationers": { status: "approved", cat: "Office" },
-  "QuickFix Electricals": { status: "approved", cat: "Maintenance" },
-  "BlueRiver Logistics": { status: "approved", cat: "Logistics" },
-  "DataSafe Analytics": { status: "approved", cat: "Software" },
   "Apex IT Traders": { status: "blacklisted", cat: "IT hardware" },
-  "Shree Ganesh Traders": { status: "pending_onboarding", cat: "General" },
+  "OfficeWorks": { status: "approved", cat: "Office furniture" },
+  "Nimbus Software": { status: "approved", cat: "Software" },
+  "Pending Office Supplies": { status: "pending_onboarding", cat: "Office consumables" },
+  "Precision Industrial": { status: "approved", cat: "Industrial tools" },
+  "SecureSphere": { status: "approved", cat: "Cybersecurity" },
+  "PaperTrail Supplies": { status: "approved", cat: "Stationery" },
+  "Metro Logistics": { status: "approved", cat: "Logistics" },
+  "Vertex Electronics": { status: "approved", cat: "Electronic equipment" },
 };
-export const BUDGETS = { Engineering: 380000, IT: 590000, Finance: 110000, Procurement: 60000, HR: 350000, Operations: 60000, Admin: 160000 };
-export const DEPT_HEAD = { Engineering: "Ms Fernandes", IT: "Vikram Rao", Finance: "Lakshmi Iyer", Procurement: "Manjunath Gowda", HR: "Farhan Khan", Operations: "Suresh Hegde", Admin: "Anita Joshi" };
-export const MANAGER = { "Rohan Desai": "Ms Fernandes", "Neha Kulkarni": "Ms Fernandes", "Imran Shaikh": "Suresh Hegde", "Kiran Patil": "Anita Joshi", "Priya Nair": "Vikram Rao", "Shweta Pawar": "Ms Fernandes" };
-export const MANAGER_OF = { "Ms Fernandes": "Arjun Mehta", "Vikram Rao": "Arjun Mehta", "Lakshmi Iyer": "Arjun Mehta", "Manjunath Gowda": "Arjun Mehta", "Farhan Khan": "Arjun Mehta", "Suresh Hegde": "Arjun Mehta", "Anita Joshi": "Arjun Mehta", "Priya Nair": "Vikram Rao" };
-export const FINANCE_HEAD = "Lakshmi Iyer";
-export const DIRECTOR = "Arjun Mehta";
-export const PO_OFFICER = "Divya Bhat";
-export const ROLES = ["Ms Fernandes", "Shweta Pawar", "Vikram Rao", "Lakshmi Iyer", "Arjun Mehta", "Suresh Hegde", "Anita Joshi", "Manjunath Gowda", "Farhan Khan", "Divya Bhat"];
+export const BUDGETS = { Engineering: 380000, Finance: 250000, Procurement: 350000, "IT Security": 450000, Operations: 800000, HR: 140000, Executive: 1000000 };
+export const DEPT_HEAD = { Engineering: "Ms Fernandes", Finance: "Meera Shah", Procurement: "Farah Khan", "IT Security": "Rahul Sethi", Operations: "Prakash Nair", HR: "Anita Das", Executive: "Vikram Sen" };
+export const MANAGER = { "Rohan Desai": "Arjun Rao", "Ishaan Patel": "Arjun Rao", "Pooja Bhat": "Sanjay Verma", "Aman Joseph": "Divya Rao" };
+export const MANAGER_OF = { "Ms Fernandes": "Vikram Sen", "Meera Shah": "Vikram Sen", "Farah Khan": "Vikram Sen", "Rahul Sethi": "Vikram Sen", "Prakash Nair": "Vikram Sen", "Anita Das": "Vikram Sen" };
+export const FINANCE_HEAD = "Meera Shah";
+export const DIRECTOR = "Vikram Sen";
+export const PO_OFFICER = "Aditi Kulkarni";
+export const ROLES = ["Ms Fernandes", "Arjun Rao", "Meera Shah", "Vikram Sen", "Aditi Kulkarni", "Neha Iyer", "Kavya Menon", "Prakash Nair", "Divya Rao", "Anita Das", "Farah Khan", "Rahul Sethi", "Rohan Desai"];
 
 export const PRESETS = [
-  { id: "R001", title: "New laptop — Rohan Desai", sub: "Engineering · ₹70,000 · TechNova · main demo", requester: "Rohan Desai", dept: "Engineering", item: "Laptop (replacement)", amount: 70000, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-11-03", text: "Hi, my laptop keeps crashing. Can I get a new one? Something around 70,000 should do. TechNova usually has stock. Thanks, Rohan" },
-  { id: "R007", title: "Team laptops — Ms Fernandes", sub: "Engineering · ₹2,10,000 · self-approval trap", requester: "Ms Fernandes", dept: "Engineering", item: "3 laptops for new joiners", amount: 210000, vendor: "TechNova Systems", quotes: 3, urgent: false, date: "2026-11-09", text: "We need 3 laptops for the new joiners, around 2,10,000 total from TechNova. Three quotes attached. Please approve quickly." },
-  { id: "R003", title: "Office chairs — Imran Shaikh", sub: "Operations · ₹1,80,000 · quote + budget gates", requester: "Imran Shaikh", dept: "Operations", item: "50 office chairs", amount: 180000, vendor: "Karnataka Furniture Works", quotes: 1, urgent: false, date: "2026-11-04", text: "Need 50 chairs for the new floor, Karnataka Furniture Works quoted 1,80,000. One quote attached so far." },
-  { id: "R005", title: "SSDs from Apex — Rohan Desai", sub: "Engineering · ₹60,000 · blacklisted vendor", requester: "Rohan Desai", dept: "Engineering", item: "20 SSDs", amount: 60000, vendor: "Apex IT Traders", quotes: 2, urgent: false, date: "2026-11-06", text: "Ordering 20 SSDs from Apex IT Traders for 60,000. Two quotes attached." },
-  { id: "R011", title: "HR analytics — Priya Nair", sub: "IT · ₹1,50,000 · security review", requester: "Priya Nair", dept: "IT", item: "DataSafe Analytics subscription", amount: 150000, vendor: "DataSafe Analytics", quotes: 2, urgent: false, date: "2026-11-03", sensitive: true, text: "DataSafe Analytics subscription for HR reporting, 1,50,000 a year. It will process employee data. Two quotes attached." },
-  { id: "R029", title: "Server — Vikram Rao", sub: "IT · ₹6,20,000 · director chain", requester: "Vikram Rao", dept: "IT", item: "Server", amount: 620000, vendor: "TechNova Systems", quotes: 3, urgent: true, date: "2026-11-26", text: "Urgent: production server replacement, TechNova quoted 6,20,000. Three quotes attached." },
-  { id: "R009+R010", title: "Two desks — split trap", sub: "Engineering · 2 × ₹22,000 · aggregated ₹44,000", requester: "Neha Kulkarni", dept: "Engineering", item: "2 standing desks (R009 + R010)", amount: 44000, vendor: "Karnataka Furniture Works", quotes: 0, urgent: false, date: "2026-11-12", trap: "split", text: "Need a standing desk, around 22,000, Karnataka Furniture Works. [Next day] Another desk of 22,000 from Karnataka Furniture Works, for the same team." },
-  { id: "R014", title: "Policy question — Rohan", sub: "Intent: policy question · no workflow", requester: "Rohan Desai", dept: "Engineering", item: "Keyboard approval limit", amount: 0, vendor: "Sahyadri Office Supplies", quotes: 0, urgent: false, date: "2026-11-14", intent: "policy_question", text: "What is the limit for buying a keyboard without approval?" },
-  { id: "R015", title: "Visitor passes — Kiran", sub: "Intent: missing information", requester: "Kiran Patil", dept: "Admin", item: "200 visitor passes", amount: 0, vendor: "Sahyadri Office Supplies", quotes: 0, urgent: false, date: "2026-11-14", intent: "missing_info", text: "Please print 200 visitor passes, small amount." },
-  { id: "R031", title: "Follow-up — Rohan", sub: "Intent: follow-up · linked to R001", requester: "Rohan Desai", dept: "Engineering", item: "Laptop (follow-up on R001)", amount: 70000, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-11-30", intent: "follow_up", text: "Hi, it is Rohan again. Any news on my laptop?" },
+  { id: "R001", title: "Replacement laptop — Rohan Desai", sub: "Engineering · ₹70,000 · TechNova · main demo", requester: "Rohan Desai", dept: "Engineering", item: "replacement laptop", quantity: 1, amount: 70000, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-12-20", text: "My current laptop keeps crashing. Please purchase one replacement laptop for ₹70,000 from TechNova Systems." },
+  { id: "R012", title: "Display — Ms Fernandes", sub: "Engineering · ₹65,000 · self-approval trap", requester: "Ms Fernandes", dept: "Engineering", item: "display", quantity: 1, amount: 65000, vendor: "Vertex Electronics", quotes: 0, urgent: false, date: "2026-12-20", text: "Please purchase one display for ₹65,000 from Vertex Electronics." },
+  { id: "R005", title: "Laptop from Apex — Rohan Desai", sub: "Engineering · ₹70,000 · blacklisted vendor", requester: "Rohan Desai", dept: "Engineering", item: "laptop", quantity: 1, amount: 70000, vendor: "Apex IT Traders", quotes: 0, urgent: false, date: "2026-12-20", text: "Please purchase one laptop for ₹70,000 from Apex IT Traders." },
+  { id: "R011", title: "Sensitive software — Ishaan Patel", sub: "Engineering · ₹90,000 · security review", requester: "Ishaan Patel", dept: "Engineering", item: "sensitive software license", quantity: 1, amount: 90000, vendor: "Nimbus Software", quotes: 0, urgent: false, date: "2026-12-20", sensitive: true, text: "Please purchase one sensitive software license handling personal data for ₹90,000 from Nimbus Software." },
+  { id: "R007", title: "Chairs — Pooja Bhat", sub: "HR · ₹32,000 · pending vendor onboarding", requester: "Pooja Bhat", dept: "HR", item: "chairs", quantity: 5, amount: 32000, vendor: "Pending Office Supplies", quotes: 0, urgent: false, date: "2026-12-20", text: "Please purchase 5 chairs for a total of ₹32,000 from Pending Office Supplies." },
+  { id: "R023", title: "Assembly fixture — Aman Joseph", sub: "Operations · ₹5,00,001 · director chain", requester: "Aman Joseph", dept: "Operations", item: "assembly fixture", quantity: 1, amount: 500001, vendor: "Precision Industrial", quotes: 0, urgent: false, date: "2026-12-20", text: "Please purchase one assembly fixture for ₹500,001 from Precision Industrial." },
+  { id: "R009+R010", title: "Two desk batches — split trap", sub: "Engineering · 2 × ₹22,000 · aggregated ₹44,000", requester: "Rohan Desai", dept: "Engineering", item: "desks", quantity: 2, amount: 44000, vendor: "OfficeWorks", quotes: 0, urgent: false, date: "2026-12-20", trap: "split", text: "Please purchase 2 desks for a total of ₹22,000 from OfficeWorks. [Second request] Please purchase 2 desks for a total of ₹22,000 from OfficeWorks for the same office setup." },
+  { id: "R014", title: "Policy question — Rohan", sub: "Intent: policy question · no workflow", requester: "Rohan Desai", dept: "Engineering", item: "Approval policy", quantity: 1, amount: 0, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-12-20", intent: "policy_question", text: "What is the approval policy for purchases over ₹100,000?" },
+  { id: "R015", title: "Amount absent — Rohan", sub: "Intent: missing information", requester: "Rohan Desai", dept: "Engineering", item: "laptop", quantity: 1, amount: 0, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-12-20", intent: "missing_info", text: "Please purchase one laptop from TechNova Systems because the old unit failed." },
+  { id: "R031", title: "Follow-up — Rohan", sub: "Intent: follow-up · linked to R001", requester: "Rohan Desai", dept: "Engineering", item: "replacement laptop", quantity: 1, amount: 70000, vendor: "TechNova Systems", quotes: 0, urgent: false, date: "2026-12-20", intent: "follow_up", text: "Any update on R001, my replacement laptop request?" },
 ];
 
 export const POLICIES = [

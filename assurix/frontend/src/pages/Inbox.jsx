@@ -31,6 +31,25 @@ export default function Inbox() {
       {!items && !error && <Loading label="Loading inbox…" />}
       {items && items.length === 0 && <Empty title="Inbox zero" sub="No requests waiting. Intent, handled." />}
       {items && items.length > 0 && (
+        <div className="glass p-6 mb-6">
+          <p className="font-mono text-[11px] tracking-widest text-cyan2 uppercase">Demo guide · everything runs on this website</p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2 mt-4 text-sm text-white/65">
+            <p><b className="text-white">R001</b> full journey → PO → COMPLETED</p>
+            <p><b className="text-white">R012</b> self-approval reroute (P-08)</p>
+            <p><b className="text-white">R005</b> blacklisted vendor blocked (P-03)</p>
+            <p><b className="text-white">R011</b> IT security review first (P-03)</p>
+            <p><b className="text-white">R007</b> pending vendor onboarding</p>
+            <p><b className="text-white">R023</b> Director approval chain (P-01)</p>
+            <p><b className="text-white">R009+R010</b> split-purchase trap (P-05)</p>
+            <p><b className="text-white">R014</b> policy question, no workflow</p>
+            <p><b className="text-white">R015</b> missing amount — asks, never guesses</p>
+            <p><b className="text-white">R031</b> follow-up linked to R001</p>
+            <p><b className="text-white">Approvals page</b> +3 days escalation (P-06)</p>
+            <p><b className="text-white">Sandbox / Analytics</b> what-if + bottleneck</p>
+          </div>
+        </div>
+      )}
+      {items && items.length > 0 && (
         <div className="grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
           <div className="space-y-3">
             {PRESETS.map((p) => (

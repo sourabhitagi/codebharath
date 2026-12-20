@@ -7,7 +7,9 @@ import TrapAlert from "../components/TrapAlert.jsx";
 import ApprovalCard from "../components/ApprovalCard.jsx";
 import { Loading, Empty, ErrorState } from "../components/States.jsx";
 import { getRequest } from "../api/requests.js";
-import { approveStep, completeStep, rejectStep } from "../api/approvals.js";
+import { approveStep, completeStep, rejectStep, requestChanges } from "../api/approvals.js";
+import EscalationDemo from "../components/EscalationDemo.jsx";
+import { retryExecution } from "../api/system.js";
 import { ROLES } from "../mock/data.js";
 
 export default function Timeline() {
@@ -26,7 +28,7 @@ export default function Timeline() {
   const act = async (step, action, reason) => {
     setBusy(true); setError(null);
     try {
-      const fn = action === "complete" ? completeStep : action === "reject" ? rejectStep : approveStep;
+      const fn = action === "complete" ? completeStep : action === "reject" ? rejectStep : action === "requestchanges" ? requestChanges : approveStep;
       setRecord(await fn(record.id, step.key, role, reason));
     } catch (e) { setError(e); } finally { setBusy(false); }
   };
@@ -55,6 +57,12 @@ export default function Timeline() {
               </select>
             </label>
           </div>
+          {(record.status === "BLOCKED" || record.toolCalls?.some((t) => t.result.includes("failed"))) && (
+            <button disabled={busy} onClick={async () => { setBusy(true); try { setRecord(await retryExecution(record.id)); } catch (e) { setError(e); } finally { setBusy(false); } }}
+              className="mt-5 px-5 py-2.5 rounded-full border border-cyan2/60 text-cyan2 font-semibold text-sm disabled:opacity-40">
+              Retry execution (mock tools)
+            </button>
+          )}
           {record.traps?.length > 0 && <div className="space-y-4 mt-6">{record.traps.map((t) => <TrapAlert key={t.type} trap={t} />)}</div>}
           {record.notes?.map((n) => <p key={n} className="font-mono text-xs text-amber-200 mt-4">{n}</p>)}
           <div className="grid lg:grid-cols-[1.35fr_1fr] gap-8 mt-10 items-start">
@@ -86,6 +94,7 @@ export default function Timeline() {
               </div>
             </div>
           </div>
+          {record.status === "WAITING_APPROVAL" && <EscalationDemo onDone={load} />}
         </>
       )}
     </Shell>

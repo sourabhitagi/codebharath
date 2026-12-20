@@ -29,9 +29,9 @@ export default function Confirmation() {
     if (!amount) { setError({ message: "Amount is required before policy evaluation.", missing_fields: ["estimated_cost"] }); return; }
     setBusy(true); setError(null);
     try {
-      const ctx = { ...preset, item: fields.item, amount, vendor: fields.vendor, quotes: parseInt(fields.quotes) || 0 };
-      await createRequest(ctx, text);
-      navigate(`/requests/${encodeURIComponent(ctx.id)}`);
+      const ctx = { ...preset, item: fields.item, amount, vendor: fields.vendor, quotes: parseInt(fields.quotes) || 0, quantity: parsed.quantity || preset.quantity || 1, intent: parsed.intent === "missing_info" ? "purchase" : parsed.intent };
+      const record = await createRequest(ctx, text);
+      navigate(`/requests/${encodeURIComponent(record?.id || ctx.id)}`);
     } catch (e) { setError(e); } finally { setBusy(false); }
   };
 

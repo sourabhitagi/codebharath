@@ -15,3 +15,7 @@ TOOLS_BASE_URL = os.getenv("TOOLS_BASE_URL", "http://localhost:9000").rstrip("/"
 TOOLS_TIMEOUT_SECONDS = float(os.getenv("TOOLS_TIMEOUT_SECONDS", "5"))
 LLM_API_KEY = os.getenv("LLM_API_KEY")
 DEMO_NOW = date.fromisoformat(os.environ["DEMO_NOW"]) if os.getenv("DEMO_NOW") else None
+# Demo deadline: approvals escalate automatically after this many seconds.
+# Default 30s for the hackathon demo; set 0 to use the P-06 policy hours.
+DEMO_APPROVAL_SECONDS = float(os.getenv("DEMO_APPROVAL_SECONDS", "0"))
+ESCALATION_SCAN_SECONDS = float(os.getenv("ESCALATION_SCAN_SECONDS", "2"))

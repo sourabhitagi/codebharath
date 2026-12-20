@@ -30,8 +30,8 @@ export function approversFor(ctx) {
   const fernandesAway = ctx.date >= "2026-11-09" && ctx.date <= "2026-11-20";
   list = list.map((a) => {
     if (a === "Ms Fernandes" && (fernandesAway || ctx.approverOnLeave)) {
-      notes.push("P-07: Ms Fernandes on leave → delegate Shweta Pawar");
-      return "Shweta Pawar";
+      notes.push("P-07: Ms Fernandes on leave → delegate Kavya Menon");
+      return "Kavya Menon";
     }
     if (ctx.approverOnLeave && a === DEPT_HEAD[ctx.dept] && a !== "Ms Fernandes") {
       const up = MANAGER_OF[a] || DIRECTOR;
@@ -42,7 +42,7 @@ export function approversFor(ctx) {
   });
   list = [...new Set(list)];
   if (list.includes(DIRECTOR) && ctx.date >= "2026-11-16" && ctx.date <= "2026-11-27")
-    notes.push("P-07: Arjun Mehta on leave (16–27 Nov), no delegate → escalated, held for a named human");
+    notes.push("P-07: Director on leave, no delegate → escalated, held for a named human");
   return { list, notes };
 }
 
@@ -70,7 +70,7 @@ export function policyResults(ctx) {
         ? "R009 + R010: same department and vendor within 7 days — aggregated to ₹44,000 and re-evaluated."
         : "No same-vendor purchases by this department in the last 7 days aggregate over the limit." },
   ];
-  if (ctx.sensitive || ctx.vendor === "DataSafe Analytics")
+  if (ctx.sensitive || ctx.vendor === "Nimbus Software")
     rows.push({ pid: "P-03", name: "IT security review", state: "gate", why: "Software storing employee data needs IT security review before approval." });
   rows.push({ pid: "P-09", name: "Human authorisation", state: "gate", why: "Approvals above ₹25,000 and PO release stop at a named human. Software cannot self-approve." });
   return rows;
@@ -104,8 +104,8 @@ export function buildSteps(ctx) {
   if (req > 0) steps.push({ key: "quotes", title: `8 · Quote collection — ${req} written quotes`, owner: PO_OFFICER, action: "complete", status: ctx.quotes >= req ? "completed" : "ready", desc: ctx.quotes >= req ? `${ctx.quotes} quotes attached.` : `Only ${ctx.quotes} attached; Procurement marks ${req} received to resume.`, policies: ["P-02"] });
   const over = ctx.amount > BUDGETS[ctx.dept];
   steps.push({ key: "budget", title: over ? "9 · Budget check — exception decision" : "9 · Budget check", owner: over ? FINANCE_HEAD : "Finance", action: over ? "approve" : null, status: over ? "waiting" : "completed", desc: over ? `${inr(ctx.amount)} exceeds ${ctx.dept}'s remaining ${inr(BUDGETS[ctx.dept])}. Written exception required.` : `${inr(ctx.amount)} within ${ctx.dept}'s remaining ${inr(BUDGETS[ctx.dept])} — within budget.`, policies: ["P-04"] });
-  if (ctx.sensitive || ctx.vendor === "DataSafe Analytics")
-    steps.push({ key: "security", title: "9b · IT security review", owner: "Vikram Rao", action: "approve", status: "waiting", desc: "Software storing employee data needs IT security review before approval.", policies: ["P-03"] });
+  if (ctx.sensitive || ctx.vendor === "Nimbus Software")
+    steps.push({ key: "security", title: "9b · IT security review", owner: "Neha Iyer", action: "complete", status: "waiting", desc: "Software storing employee data needs IT security review before approval.", policies: ["P-03"] });
   approvers.forEach((a, i) => steps.push({ key: "approve" + i, title: `10 · Human approval ${i + 1} of ${approvers.length} — ${a}`, owner: a, action: "approve", status: "waiting", desc: `${inr(ctx.amount)} commitment. Software prepared and routed this; it cannot approve it.`, policies: ["P-01", "P-09"] }));
   steps.push({ key: "execute", title: "11 · Execute tools — notify · email · PO", owner: PO_OFFICER, status: "pending", desc: `POST /notify + /email + /po with approved_by "${approvers[approvers.length - 1]}". Idempotency blocks double PO.`, policies: ["P-08", "P-09"] });
   steps.push({ key: "delivery", title: "12 · Delivery + close", owner: "Workflow engine", status: "pending", desc: "Delivery confirmed, status COMPLETED, full audit visible.", policies: ["P-10"] });
@@ -125,7 +125,7 @@ export function evaluateSandbox(ctx) {
   let wait = 15.5;
   if (req > 0) wait += 13.8;
   if (ctx.amount > 25000) wait += 11.5;
-  if (list.includes(FINANCE_HEAD)) wait += 61.8;
+  if (list.includes(FINANCE_HEAD)) wait += 63.4;
   if (list.includes(DIRECTOR)) wait += 20;
   return {
     approvers: list, notes, quotesRequired: req,

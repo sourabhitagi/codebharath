@@ -57,7 +57,7 @@ src/
 
 1. Landing: scroll the pinned workflow story, traps, sandbox and analytics.
 2. Launch Demo → Inbox → select R001 → Analyse → Confirm fields.
-3. Timeline: switch role to Divya Bhat (mark quotes received), then
+3. Timeline: switch role to Aditi Kulkarni (mark quotes received), Meera Shah (budget check), then
    Ms Fernandes (approve) — mock PO executes, audit seals.
 4. Try R009+R010 (split trap), R005 (blacklisted), R014/R015/R031 (intent branches).
 5. Sandbox: drag ₹24,000 → ₹6,20,000 and watch the approver chain grow.

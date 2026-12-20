@@ -75,13 +75,29 @@ def _fallback(text, session):
 
 
 def parse_request(raw_text, session=None):
+    parser_source = None
     try:
-        fields = ParsedFields.model_validate(_call("parse_request", raw_text))
+        result = dict(_call("parse_request", raw_text))
+        parser_source = result.get("parser_source")
+        # Integration adapter: Sourabh's schema is wider than the backend's.
+        # Map extra intents and integral floats instead of discarding the
+        # whole AI result (vendor onboarding is a purchase from a pending
+        # vendor in this workflow; unknown still needs human confirmation).
+        if result.get("intent") in ("vendor_onboarding", "unknown"):
+            result["intent"] = "purchase"
+        for key in ("quantity", "estimated_cost", "quotes_mentioned"):
+            value = result.get(key)
+            if isinstance(value, float) and value.is_integer():
+                result[key] = int(value)
+        if result.get("urgent") and not result.get("urgent_reason"):
+            result["urgent_reason"] = result.get("reason")
+        fields = ParsedFields.model_validate(result)
         source = "ai"
     except Exception:
         fields = _fallback(raw_text, session)
         source = "fallback"
-    return {**fields.model_dump(), "missing_fields": missing_fields(fields), "parsed_by": source}
+    return {**fields.model_dump(), "missing_fields": missing_fields(fields),
+            "parsed_by": source, "parser_source": parser_source}
 
 
 def _tokens(text):
@@ -91,7 +107,8 @@ def _tokens(text):
 def search_policies(request, session):
     records = {p.code: p for p in session.scalars(select(Policy).order_by(Policy.code))}
     try:
-        results = _call("search_policies", dict(request))
+        results = _call("search_policies", request.get("raw_text", ""),
+                        [dict(code=p.code, title=p.title, text=p.rule_text) for p in records.values()])
         scores = {r["code"]: float(r["score"]) for r in results if r["code"] in records}
         if not scores or not all(math.isfinite(v) for v in scores.values()):
             raise ValueError("No usable matches")
@@ -110,7 +127,7 @@ def search_policies(request, session):
 
 def explain(result):
     try:
-        value = _call("explain", dict(result))
+        value = _call("explain_decision", dict(result))
         if isinstance(value, str) and value.strip():
             return value.strip()
     except Exception:
@@ -120,7 +137,10 @@ def explain(result):
 
 def match_duplicate(a, b):
     try:
-        score = float(_call("match_duplicate", a, b))
+        match = _call("find_duplicate_or_followup",
+                      {"raw_text": a, "item": a},
+                      [{"id": "existing", "raw_text": b, "item": b}])
+        score = float(match["similarity"]) if match else 0.0
         if 0 <= score <= 1:
             return score
     except Exception:

@@ -54,10 +54,15 @@ def _normalized(text):
 
 
 def duplicate(session, row, item, *, follow_up=False):
-    candidates = session.scalars(select(Request).where(
-        Request.id != row.id, Request.requester_id == row.requester_id, Request.intent == "purchase",
-        Request.confirmed_json.is_not(None), Request.status.in_(OPEN)).order_by(Request.id)).all()
     ids = set(re.findall(r"\bR\d{3,}\b", row.raw_text.upper())) if follow_up else set()
+    query = select(Request).where(
+        Request.id != row.id, Request.requester_id == row.requester_id, Request.intent == "purchase",
+        Request.confirmed_json.is_not(None))
+    # An explicit follow-up reference (e.g. "update on R001") links even after
+    # the original completed; unreferenced matching stays open-requests only.
+    if not ids:
+        query = query.where(Request.status.in_(OPEN))
+    candidates = session.scalars(query.order_by(Request.id)).all()
     matches = []
     for other in candidates:
         if ids:

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ..errors import AppError
 from ..models import Approval, Request, ToolCall, TrapAlert, WorkflowStep, now
 from ..schemas import ConfirmBody, ParseBody
-from ..services import audit, workflow_engine as workflow
+from ..services import allocation, audit, workflow_engine as workflow
 
 router = APIRouter(tags=["Requests"])
 
@@ -29,6 +29,7 @@ def _detail(session, row):
         "audit": audit.history(session, row.id),
         "tool_calls": session.scalars(select(ToolCall).where(ToolCall.request_id == row.id)
                                       .order_by(ToolCall.id)).all(),
+        "allocation": allocation.status(session, row.department, row.item),
         "approvals": session.scalars(select(Approval).join(WorkflowStep)
                                      .where(WorkflowStep.request_id == row.id)
                                      .order_by(Approval.id)).all(),
@@ -83,3 +84,10 @@ def inbox(request: HttpRequest, user_id: str | None = None, role: str | None = N
         query = query.where(func.lower(WorkflowStep.owner_role) == ("finance head" if key == "finance" else key))
     with Session(request.app.state.bind) as session:
         return [_step(step) for step in session.scalars(query)]
+
+@router.get("/allocation")
+def allocation_status(request: HttpRequest, department: str, item: str):
+    with Session(request.app.state.bind) as session:
+        return allocation.status(session, department, item) or {
+            "department": department, "item": item, "limit": None,
+            "reserved": 0, "remaining": None, "period": allocation.PERIOD}

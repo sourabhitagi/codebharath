@@ -17,6 +17,12 @@ export default function ApprovalCard({ step, actingRole, onAct, busy }) {
           {busy ? "Submitting…" : isComplete ? "Mark complete" : `Approve as ${actingRole.split(" ")[0]}`}
         </button>
         {!isComplete && (
+          <button disabled={!mine || busy} onClick={() => onAct("requestchanges", reason)}
+            className="px-5 py-2.5 rounded-full border border-amber-300/50 text-amber-200 font-semibold text-sm disabled:opacity-35 disabled:cursor-not-allowed">
+            Request changes
+          </button>
+        )}
+        {!isComplete && (
           <button disabled={!mine || busy} onClick={() => onAct("reject", reason)}
             className="px-5 py-2.5 rounded-full border border-red-300/50 text-red-200 font-semibold text-sm disabled:opacity-35 disabled:cursor-not-allowed">
             Reject

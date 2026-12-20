@@ -12,6 +12,7 @@ import Timeline from "./pages/Timeline.jsx";
 import ApprovalInbox from "./pages/ApprovalInbox.jsx";
 import SandboxPage from "./pages/SandboxPage.jsx";
 import AnalyticsPage from "./pages/AnalyticsPage.jsx";
+import SimpleApp from "./pages/SimpleApp.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,6 +40,8 @@ export default function App() {
       <Navbar />
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/demo" element={<SimpleApp />} />
+        <Route path="/app" element={<SimpleApp />} />
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/confirm" element={<Confirmation />} />
         <Route path="/requests/:id" element={<Timeline />} />

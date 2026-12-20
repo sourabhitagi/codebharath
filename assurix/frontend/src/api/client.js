@@ -8,13 +8,13 @@ export async function apiFetch(path, options = {}, mockFn) {
   if (!USE_MOCK) {
     try {
       const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json" },
         ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         // Backend error format: { error, message, missing_fields }
-        throw { error: data.error || "api_error", message: data.message || "Request failed.", missing_fields: data.missing_fields || [] };
+        throw { error: data.error || "api_error", message: data.message || (typeof data.detail === "string" ? data.detail : "Request failed."), missing_fields: data.missing_fields || data.detail?.fields?.flatMap((f) => f.field || []) || [] };
       }
       return data;
     } catch (e) {

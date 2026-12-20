@@ -122,6 +122,10 @@ def rule_p06_urgent(inp, ref):
 
 
 def approval_deadlines(ready_at: datetime, ref: ReferenceData):
+    from .. import config
+    if config.DEMO_APPROVAL_SECONDS > 0:
+        return (ready_at + timedelta(seconds=config.DEMO_APPROVAL_SECONDS / 2),
+                ready_at + timedelta(seconds=config.DEMO_APPROVAL_SECONDS))
     rule = ref.rules["P-06"]
     if rule["clock_basis"] != "calendar_hours":
         raise ValueError("Unsupported SLA clock")

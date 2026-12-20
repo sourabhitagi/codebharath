@@ -1,4 +1,6 @@
+import threading
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,7 +15,25 @@ def create_app(bind=db.engine):
     @asynccontextmanager
     async def lifespan(app):
         db.initialize(bind)
+        stop = threading.Event()
+
+        def scheduler():
+            # Automatic P-06 escalation: the backend checks overdue
+            # approvals itself, including any left overdue by a restart.
+            from sqlalchemy.orm import Session
+            from .services import escalation
+            while not stop.is_set():
+                try:
+                    with Session(bind) as session, audit.transaction(session):
+                        escalation.scan(session, datetime.now(timezone.utc).replace(tzinfo=None))
+                except Exception:
+                    pass  # next tick retries; scan is idempotent
+                stop.wait(config.ESCALATION_SCAN_SECONDS)
+
+        thread = threading.Thread(target=scheduler, daemon=True, name="escalation-scheduler")
+        thread.start()
         yield
+        stop.set()
 
     app = FastAPI(title="ASSURIX", lifespan=lifespan)
     app.state.bind = bind

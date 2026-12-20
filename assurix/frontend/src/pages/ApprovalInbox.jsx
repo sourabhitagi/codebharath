@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import Shell from "./Shell.jsx";
 import ApprovalCard from "../components/ApprovalCard.jsx";
 import { Loading, Empty, ErrorState } from "../components/States.jsx";
-import { getInbox, approveStep, completeStep, rejectStep } from "../api/approvals.js";
+import { getInbox, approveStep, completeStep, rejectStep, requestChanges } from "../api/approvals.js";
+import EscalationDemo from "../components/EscalationDemo.jsx";
 import { ROLES } from "../mock/data.js";
 
 export default function ApprovalInbox() {
@@ -21,7 +22,7 @@ export default function ApprovalInbox() {
   const act = async (task, action, reason) => {
     setBusy(true); setError(null);
     try {
-      const fn = action === "complete" ? completeStep : action === "reject" ? rejectStep : approveStep;
+      const fn = action === "complete" ? completeStep : action === "reject" ? rejectStep : action === "requestchanges" ? requestChanges : approveStep;
       await fn(task.requestId, task.step.key, role, reason);
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
@@ -50,6 +51,7 @@ export default function ApprovalInbox() {
           </div>
         ))}
       </div>
+      <EscalationDemo onDone={load} />
     </Shell>
   );
 }
