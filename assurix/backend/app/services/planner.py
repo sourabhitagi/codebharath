@@ -20,7 +20,7 @@ def release_ready(session, request, ref, at=None):
         if step.status != "PENDING" or not set(step.depends_on or ()).issubset(completed):
             continue
         if request.status == "BLOCKED" and not (
-                request.block_reason == "vendor_pending" and step.key == "vendor_onboarding"):
+                request.block_reason == "vendor_pending" and step.key in ("vendor_onboarding", "vendor_finance")):
             continue
         if request.status not in {"IN_PROGRESS", "WAITING_APPROVAL", "BLOCKED", "APPROVED", "EXECUTING"}:
             continue
@@ -30,7 +30,7 @@ def release_ready(session, request, ref, at=None):
             policy = request.policy_result_json or {}
             if policy.get("quotes_required") is None or request.quotes_received < policy["quotes_required"]:
                 continue
-            step.sla_due = approval_deadlines(at, ref)[1]
+            step.sla_due = approval_deadlines(at, ref, request.urgent)[1]
         transition(step, "READY", actor="system", reason="All dependencies satisfied",
                    session=session, at=at)
         if step.kind == "approval":
@@ -40,6 +40,7 @@ def release_ready(session, request, ref, at=None):
 
 
 def _role_id(ref, role):
+    role = {"Procurement": "Procurement Officer", "IT Security": "IT Manager"}.get(role, role)
     matches = [u["id"] for u in ref.users.values() if u["role"] == role]
     return matches[0] if len(matches) == 1 else None
 
@@ -64,7 +65,7 @@ def _finance_owner(inp, ref, exception=False):
 
 
 def plan(session, req, inp, result, ref):
-    pending = result.vendor_status == "pending"
+    pending = result.vendor_status == "pending_onboarding"
     if pending:
         # Preview prerequisites on a detached copy only. The real vendor stays pending.
         vendors = {key: ({**v, "status": "approved"} if v["id"] == req.vendor_id else v)
@@ -79,7 +80,12 @@ def plan(session, req, inp, result, ref):
 
     procurement = _role_id(ref, "Procurement")
     if pending:
-        add("vendor_onboarding", "task", "Procurement", procurement, "P-03")
+        officer = procurement if procurement != req.requester_id else _role_id(ref, "Procurement Head")
+        controller = _role_id(ref, "Finance Controller")
+        if controller == req.requester_id:
+            controller = _role_id(ref, "Finance Head")
+        add("vendor_onboarding", "task", "Procurement", officer, "P-03")
+        add("vendor_finance", "task", "Finance", controller, "P-03")
     if result.quotes_required:
         add("quote_collection", "task", "Procurement", procurement, "P-02")
     finance = _role_id(ref, "Finance Head")

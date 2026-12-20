@@ -21,7 +21,7 @@ def drive(url):
         for s in initial["steps"]:
             print(f"{s['step']:27} {s['median_wait_hours']:6.2f}h wait, {s['median_work_minutes']:5.1f} min work")
         print("Largest internal delay:", initial["biggest_internal_bottleneck"]["step"])
-        result = client.post("/requests", json={"source_id": "R001", "vendor": "V01",
+        result = client.post("/requests", json={"source_id": "R001", "vendor": "V02",
                             "item": "replacement laptop", "quantity": 1, "estimated_cost": 70000}
                              ).raise_for_status().json()
         for step in result["steps"][:2]:
@@ -31,7 +31,7 @@ def drive(url):
         approval = result["steps"][2]
         start = datetime.fromisoformat(approval["ready_at"])
         late = datetime.fromisoformat(approval["sla_due"]) + timedelta(seconds=1)
-        reminder = scan(start + timedelta(hours=24))
+        reminder = scan(late - timedelta(seconds=2))
         escalation = scan(late)
         replay = scan(late)
         require(reminder["reminders_sent"] == 1 and escalation["escalations"] == 1,

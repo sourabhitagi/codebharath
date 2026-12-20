@@ -22,11 +22,12 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest tests_smoke -q
+.\.venv\Scripts\python.exe -m app.seed
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open http://127.0.0.1:8000/health and http://127.0.0.1:8000/docs.
-Startup creates missing tables. To load the synthetic development kit from the backend directory,
+Startup creates missing tables. To load the institute-provided fictional Meridian kit from the backend directory,
 run `.\.venv\Scripts\python.exe -m app.seed`. See backend/NOTES.md for validation and mapping.
 Open /docs to preview parsing, confirm a request, and inspect the workflow, inbox and audit log.
 See backend/NOTES.md for the R001 example, approval actions and retry semantics.
@@ -44,8 +45,8 @@ For the live local app, keep the backend running on 8000 and start the synthetic
 a second PowerShell terminal inside backend. This keeps runtime files outside the fixture.
 
 ```powershell
-$env:MOCK_TOOLS_DB = "mock_tools.sqlite3"
-$env:MOCK_TOOLS_LOG = "tools_log.jsonl"
+$env:MOCK_TOOLS_DB = "meridian_tools.sqlite3"
+$env:MOCK_TOOLS_LOG = "meridian_tools_log.jsonl"
 .\.venv\Scripts\python.exe -B -m uvicorn mock_server:app --app-dir ..\data\ps2_mock_company\tools --host 127.0.0.1 --port 9000
 ```
 

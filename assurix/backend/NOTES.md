@@ -1,57 +1,17 @@
 # ASSURIX implementation notes
 
-## Acceptance and integration
+## Meridian import
 
-The runner confirms offline parser suggestions for testing and loads expected labels only after submissions. R010 depends on R009. R025 and R031 each use R001. R028 includes rejection and R029 includes changes and resubmission. Shared rows show submission decisions before later replanning.
+See [the dataset notes](../data/README.md) for provenance and mapping assumptions.
+The two replay modes use temporary databases. No organizer answer key was provided.
+R010 depends on R009 and R031 depends on R001. The 31 source timestamps determine
+the dates used for leave checks and the seven-day aggregation window.
 
-The kit labels vendor_onboarding_required, linked_existing and question correspond to paused, follow_up_linked and policy_question. Other equivalents include reason and urgent_reason, policy_bypass and bypass_text, duplicate and duplicate_followup. Required policy codes must be present. Additional evidence and descriptive item words are allowed. For R008 and R023 use the structured records and actual balances, including the D05 Operations budget of INR 800,000, over conflicting labels.
-
-The separate seed command `python -m app.seed --reset` replaces the selected database after staging and validation. It discards existing workflows. Use it only with an intentionally disposable target.
-
-The opened folder is the repository root. It was empty at inspection.
-The supplied Markdown specification defines the internal tables. The earlier starter archive contains no kit.
-The installed kit is synthetic development data v1.0, not the official hackathon dataset.
-The source of truth for this import is data/ps2_mock_company/SCHEMA.md and README.md.
-Use a separate database for any future official kit.
-The health check reports database connectivity independently of seed readiness.
-SUPERSEDED is reserved for old unfinished steps after changes.
-No workflow, approval, analytics or tool execution is part of the import.
-
-## Import and verification
-
-Run these from the workspace root in PowerShell.
-
-```powershell
-backend\.venv\Scripts\python.exe data\ps2_mock_company\validate.py
-backend\.venv\Scripts\python.exe -m pytest backend/tests_smoke -q
-cd backend
-.\.venv\Scripts\python.exe -m app.seed
-```
-
-The standalone validator uses expected_outputs.json for test assertions only.
-The seed loader reads only organisation records, rules and Markdown, inbox and the two history CSVs.
-It never reads the expected outcomes, historical summary or mock service database.
-
-The foundation had an empty past_cases placeholder. Schema upgrade rebuilds only that empty
-legacy table and refuses populated legacy history. Schema changes and record loading each
-have their own transaction. The loader checks all source keys, compares source fields and
-checks SQLite integrity and foreign keys before committing records. Identical keys are
-inserted only if missing. Conflicting source values fail the import without overwriting rows.
-Mutable request status, workflow fields and live department balances survive re-seeding.
-
-## Mapping
-
-- 18 employees map to users. Emails stay null. Department IDs are foreign keys alongside names.
-  Leave and delegation dates are inclusive local dates. Four scoped grants retain their full keys.
-- Seven budget snapshots retain integer INR amounts and dates. Departments receive initial live
-  balances only on insertion. History never changes these balances.
-- Ten vendors retain their status. Ten policies retain full Markdown and structured JSON,
-  including provisional assumptions. No rules run during import.
-- R001 through R031 retain subject, raw text, original timestamp, local request date and requester.
-  New records start SUBMITTED. Storage timestamps use UTC without timezone suffix.
-- 300 historical_cases link to 2475 past_cases steps. The case and sequence pair is unique.
-  SYSTEM stays in owner_id. A computed owner_user_id enforces employee references for human steps.
-  History, timings and SLA values are synthetic. No live requests are inferred from history.
+Run `python -m app.seed` from backend to validate the import. Use `--reset` only
+to intentionally discard demo state. The importer validates unique IDs, counts,
+references, cost consistency and chronology. Historical buyers, vendors and individual
+owners are absent from the kit, so those references stay null. Step departments are
+kept separately. Historical times do not debit the Q4 balances.
 
 ## Policy engine
 
@@ -65,7 +25,7 @@ request date as as_of. For previews the fallback is DEMO_NOW then the budget sna
 IDs are case-sensitive and names are case-insensitive. Amounts are positive whole INR.
 P-05 assumes upstream confirmation and matching. When aggregated_from is supplied,
 amount is the combined approval basis and purchase_amount is required for P-04.
-P-06 uses the fixture's calendar hours, including weekends. Approval medians use approval
+P-06 uses working days in IST. Approval medians use approval
 steps only. A budget verification step owned by Finance is excluded from Finance approval time.
 
 workflow_created is the blueprint's planning decision. No workflow is persisted.
@@ -115,11 +75,10 @@ The server uses the source requester and date. For manual entry replace source_i
 and select an employee via X-User-Id. This is local demo context without authentication.
 For a purchase missing required information the inbox source stays PARSED. Correct and retry.
 An already processed source returns 409. Inspect the result with GET /requests/R001,
-GET /audit/R001 and GET /inbox?user_id=E06. The inbox shows actionable human tasks.
+GET /audit/R001 and GET /inbox?user_id=E13. The inbox shows actionable human tasks.
 GET /requests supports status, intent and requester_id filters.
 
-R008 and R023 have misleading exception labels. D05 has INR 800000 remaining, so both
-are within budget. R022 exercises the exception requirement. Keep the source files unchanged.
+R003 exceeds the Operations budget of ₹60,000. R024 exceeds Engineering's ₹380,000.
 Pending vendors have a provisional dependency chain and only onboarding is actionable.
 After onboarding the backend re-evaluates the vendor policy. Approval deadlines start
 when a step becomes ready. The escalation endpoint runs on demand.
@@ -147,9 +106,10 @@ and skips successful calls. A 502 preserves the failed attempt and its audit eve
 The mock PO uses PO-{request_id} and approved_by as an ordered list of IDs. Human names
 remain in the execution step. No external messages or orders are sent.
 
-The supplied tools recheck vendors from the original CSV. A pending vendor approved in
-the application can still be refused by the mock PO endpoint. The application preserves
-that failure and never edits the fixture or claims a PO exists without a valid receipt.
+The ASSURIX mock server checks the vendor CSV and reads the app database in
+read-only mode for newly onboarded vendors. A source blacklist remains binding.
+Run this server for receipt and retry support. The institute's optional mock_tools.py
+stays unchanged and uses a smaller response format.
 
 ## Trap detection
 
@@ -165,7 +125,7 @@ Blacklisted vendors trigger one simulated Procurement alert. Failure of that not
 does not unblock a purchase. Pending vendor review remains a human task.
 
 Duplicate matching is scoped to the same requester and an open original. Explicit
-follow-ups must identify a single matching open request. For repeated purchases the
+follow-ups prefer an open match and can link to a completed purchase. For repeated purchases the
 vendor, quantity and amount must agree before applying the 0.5 similarity threshold.
 Ambiguous matches are never auto-linked. P-10 records the link and P-08 records self-routing.
 
@@ -202,23 +162,20 @@ historical global.wait_share is total wait divided by total wait plus work, acro
 all steps. Median case days uses case completion minus creation in calendar days.
 Each step type has a distinct case count, median wait and work, the share with
 wait strictly above 48 calendar hours and the breach rate over rows with an SLA.
-Breach means wait strictly greater than that row's sla_hours. Missing rates are null.
+An approval breaches its SLA when wait plus work exceeds its working-day allowance. Missing rates are null.
 Delivery is external and excluded from the internal median-wait ranking.
 
-For synthetic kit v1 the independent CSV calculation gives 98.0061% waiting and
-5.565479 days, versus the blueprint's illustrative 98.7% and 6.1. Finance Head approval
-alone has 75 records, 63.437 h median wait, 16.8 minutes median work and 57 of 75
-over 48 h, versus example values of 61.8 h, 16 minutes and 58.3%. The source summary
-agrees where metrics overlap. No budget verification rows or working-day conversions
-are mixed into Finance approvals. Live timings use ready-to-completed duration because
+The institute history gives 98.6931% waiting and a 6.08125 day median case duration.
+The 103 finance approvals have a median wait of 61.77 hours, median work of
+16 minutes and 60 waits over 48 hours. Live timings use ready-to-completed duration because
 there is no independent start-of-work timestamp. Live queue age starts at initial readiness.
 Audit event totals include all past successful reminders and reroutes.
 
 POST /system/escalation-scan accepts optional ISO now (UTC if offset omitted).
 The default is the current UTC instant. The override changes actual workflow state.
 Use the isolated demo for time travel. This endpoint is for the local demo only.
-At 24 calendar hours send one reminder per assignment. After the 48-hour deadline
-prefer a valid named delegate of the right scope, then the current owner's manager.
+For a standard approval, remind after one working day and escalate to the manager
+after two. Urgent approvals with reasons have one working day.
 Leave and grants use India calendar dates. A late first scan goes directly to the
 new owner. A reroute retains the original owner and starts a new deadline. Never
 route back to a prior owner or the requester. When no replacement is available,

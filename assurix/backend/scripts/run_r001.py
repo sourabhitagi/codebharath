@@ -49,16 +49,16 @@ def drive(url):
         result = post("/requests", dict(source_id="R001", item="replacement laptop",
                                         estimated_cost=70000, quantity=1, vendor="TechNova Systems"))
         require(len(result["steps"]) == 6, "Unexpected plan")
-        result = act(result, "quote_collection", "E06", quotes_received=2)
-        result = act(result, "budget_check", "E04")
+        result = act(result, "quote_collection", "E13", quotes_received=2)
+        result = act(result, "budget_check", "E11")
         require(result["status"] == "WAITING_APPROVAL" and not result["tool_calls"], "Early call")
-        result = act(result, "approval_1", "E02", "approve")
+        result = act(result, "approval_1", "E05", "approve")
         require(result["status"] == "EXECUTING", "Missing execution")
         require([(c["tool"], c["status"]) for c in result["tool_calls"]] ==
                 [(t, "success") for t in ("notify", "email", "po")], "Tool order mismatch")
         po = result["tool_calls"][-1]
-        require(po["payload_summary"]["approved_by"] == ["E02"], "Missing approver")
-        print("notify -> email -> po", po["result"]["po_id"], "approved_by=E02")
+        require(po["payload_summary"]["approved_by"] == ["E05"], "Missing approver")
+        print("notify -> email -> po", po["result"]["po_id"], "approved_by=E05")
         result = act(result, "delivery_confirmation", "E01")
         require(result["status"] == "COMPLETED" and all(s["status"] == "COMPLETED"
                 for s in result["steps"]), "Incomplete delivery")
@@ -96,6 +96,7 @@ def isolated(driver=drive, check_log=None):
         os.environ.update(DATABASE_URL="sqlite:///" + (root / "test.db").as_posix(),
                           MOCK_TOOLS_DB=str(root / "tools.sqlite3"), MOCK_TOOLS_LOG=str(log),
                           LLM_API_KEY="")
+        os.environ["MERIDIAN_APP_DB"] = str(root / "test.db")
         sys.dont_write_bytecode = True
         os.environ["TOOLS_BASE_URL"] = "http://127.0.0.1:9000"
         from app import config, db, seed
@@ -115,7 +116,7 @@ def isolated(driver=drive, check_log=None):
             check_log(calls)
             return
         require([c["tool"] for c in calls] == ["notify", "email", "po"]
-                and calls[-1]["payload"]["approved_by"] == ["E02"], "Tool log mismatch")
+                and calls[-1]["payload"]["approved_by"] == ["E05"], "Tool log mismatch")
         print("PASS tools_log.jsonl: 3 simulated calls and one named PO")
 
 

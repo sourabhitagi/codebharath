@@ -20,7 +20,7 @@ export default function Inbox() {
     setBusy(true); setError(null);
     try {
       const parsed = await parseRequest(selected, text);
-      sessionStorage.setItem("assurix-parse", JSON.stringify({ preset: selected, text, parsed }));
+      sessionStorage.setItem("assurix-meridian-parse", JSON.stringify({ preset: selected, text, parsed }));
       navigate("/confirm");
     } catch (e) { setError(e); } finally { setBusy(false); }
   };
@@ -35,11 +35,11 @@ export default function Inbox() {
           <p className="font-mono text-[11px] tracking-widest text-cyan2 uppercase">Demo guide · everything runs on this website</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2 mt-4 text-sm text-white/65">
             <p><b className="text-white">R001</b> full journey → PO → COMPLETED</p>
-            <p><b className="text-white">R012</b> self-approval reroute (P-08)</p>
+            <p><b className="text-white">R007</b> self-approval reroute (P-08)</p>
             <p><b className="text-white">R005</b> blacklisted vendor blocked (P-03)</p>
             <p><b className="text-white">R011</b> IT security review first (P-03)</p>
-            <p><b className="text-white">R007</b> pending vendor onboarding</p>
-            <p><b className="text-white">R023</b> Director approval chain (P-01)</p>
+            <p><b className="text-white">R004</b> pending vendor onboarding</p>
+            <p><b className="text-white">R029</b> Director approval chain (P-01)</p>
             <p><b className="text-white">R009+R010</b> split-purchase trap (P-05)</p>
             <p><b className="text-white">R014</b> policy question, no workflow</p>
             <p><b className="text-white">R015</b> missing amount — asks, never guesses</p>

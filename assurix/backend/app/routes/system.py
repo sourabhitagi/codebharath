@@ -29,6 +29,5 @@ def escalation_scan(request: Request, now: str | None = None):
 
 @router.post("/system/reset-demo", summary="Reset the demo database to the seeded state")
 def reset_demo(request: Request):
-    from ..seed import reset, seed
-    reset(request.app.state.bind)
-    return {"status": "reset", **seed(request.app.state.bind)}
+    from ..seed import reset
+    return {"status": "reset", **reset(request.app.state.bind)}

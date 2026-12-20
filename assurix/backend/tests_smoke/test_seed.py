@@ -28,10 +28,10 @@ def test_seed(engine, monkeypatch):
     assert counts == {m.__tablename__: n for m, n in seed.EXPECTED.items()}
     with engine.begin() as c:
         before = c.execute(select(PastCase.id).order_by(PastCase.case_id, PastCase.sequence)).all()
-        assert c.scalar(select(func.count()).where(PastCase.owner_user_id.is_(None))) == 600
+        assert c.scalar(select(func.count()).where(PastCase.owner_user_id.is_(None))) == 2475
         assert c.scalar(select(func.count()).where(Request.status == "SUBMITTED",
             Request.amount.is_(None), Request.intent.is_(None), Request.confirmed_json.is_(None))) == 31
-        assert c.scalar(select(User.delegate_id).where(User.id == "E10")) == "E11"
+        assert c.scalar(select(User.delegate_id).where(User.id == "E05")) == "E16"
         c.execute(Department.__table__.update().where(Department.id == "D01").values(budget_remaining=1))
         c.execute(Request.__table__.update().where(Request.id == "R001").values(status="PARSED"))
     assert seed.seed(engine) == seed.seed(engine) == counts
@@ -45,7 +45,7 @@ def test_seed(engine, monkeypatch):
 
 def test_invalid_reference_rolls_back(engine, monkeypatch):
     data = seed.load(seed.config.DATA_DIR)
-    data[HistoricalCase][-1]["vendor_id"] = "UNKNOWN"
+    data[PastCase][-1]["case_id"] = "UNKNOWN"
     monkeypatch.setattr(seed, "load", lambda root: data)
     with pytest.raises(ValueError, match="Invalid references"):
         seed.seed(engine)

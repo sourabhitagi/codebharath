@@ -14,8 +14,8 @@ export const getBottlenecks = async () => {
     steps: [...(data.steps || [])]
       .sort((a, b) => b.median_wait_hours - a.median_wait_hours)
       .slice(0, 9)
-      .map((s) => [s.step.replace(" Head", ""), Math.round(s.median_wait_hours * 10) / 10,
-        Math.round(s.median_work_hours * 100) / 100, s.step === data.biggest_internal_bottleneck]),
+      .map((s) => [s.step.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()), Math.round(s.median_wait_hours * 10) / 10,
+        Math.round(s.median_work_hours * 100) / 100, s.step === data.biggest_internal_bottleneck?.step]),
     financeOver48: Math.round((finance.over_48h_share || 0) * 1000) / 10,
     suggestion: (data.suggestions || []).join(" ") || "Complete preparation before Finance; approvals stay sequential (P-01).",
     live: data.live,

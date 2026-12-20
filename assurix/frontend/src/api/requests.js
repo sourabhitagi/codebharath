@@ -20,31 +20,20 @@ export const parseRequest = async (preset, text) => {
 };
 const confirmBody = (ctx, sourceId) => ({
   ...(sourceId ? { source_id: sourceId } : { raw_text: ctx.text }),
-  intent: ["policy_question", "follow_up"].includes(ctx.intent) ? ctx.intent : "purchase",
-  item: ctx.item, quantity: ctx.quantity || 1, estimated_cost: ctx.amount,
+  intent: ["policy_question", "follow_up", "vendor_onboarding"].includes(ctx.intent) ? ctx.intent : "purchase",
+  item: ctx.item, quantity: ctx.quantity || null, estimated_cost: ctx.amount,
   vendor: ctx.vendor, urgent: !!ctx.urgent,
-  ...(ctx.urgent ? { urgent_reason: ctx.urgentReason || "Urgent business requirement" } : {}),
+  ...(ctx.urgent ? { urgent_reason: ctx.urgentReason || null } : {}),
   ...(ctx.sensitive ? { item_category: "sensitive_software" } : {}),
 });
 export const createRequest = async (ctx, text) => {
-  // Split-purchase demo: submit R009 first, then R010, so P-05 aggregation
-  // is detected by the backend across the two real requests.
-  if (ctx.id === "R009+R010") {
-    const first = { ...ctx, id: "R009", amount: 22000, quantity: 2, item: "desks" };
-    await apiFetch("/requests", post(confirmBody(first, "R009")), () => mock.create(first, text)).catch((e) => {
-      if (e?.error !== "conflict" && e?.error !== "already_processed") throw e;
-    });
-    const second = { ...ctx, id: "R010", amount: 22000, quantity: 2, item: "desks" };
-    const data = await apiFetch("/requests", post(confirmBody(second, "R010")), () => mock.create(second, text));
-    return normalizeDetail(data);
-  }
   const sourceId = /^R\d+$/.test(ctx.id || "") ? ctx.id : null;
   const options = { ...post(confirmBody(ctx, sourceId)), headers: USER_IDS[ctx.requester] ? { "X-User-Id": USER_IDS[ctx.requester] } : {} };
   const data = await apiFetch("/requests", options, () => mock.create(ctx, text));
   return normalizeDetail(data);
 };
 export const getRequest = async (id) => {
-  const realId = id === "R009+R010" ? "R010" : id;
+  const realId = id;
   try {
     const data = await apiFetch(`/requests/${encodeURIComponent(realId)}`, {}, () => mock.get(id));
     return normalizeDetail(data);

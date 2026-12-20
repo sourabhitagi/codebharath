@@ -1,7 +1,9 @@
 .env
 *.db
 *.sqlite3
-tools_log.jsonl
+*tools_log.jsonl
+*.db-wal
+*.db-shm
 node_modules/
 __pycache__/
 *.pyc

@@ -55,7 +55,7 @@ def create_app(bind=db.engine):
     def health():
         with bind.connect() as conn:
             count = conn.scalar(text("SELECT count(*) FROM policies"))
-        return {"status": "ok", "database": "connected", "policy_count": count,
+        return {"dataset": "CodeBharat 2026 PS2 / Meridian", "status": "ok", "database": "connected", "policy_count": count,
                 "kit_directory_present": config.DATA_DIR.is_dir()}
 
     return app

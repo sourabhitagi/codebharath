@@ -2,7 +2,7 @@
 import { PRESETS, POLICIES, ANALYTICS } from "../mock/data.js";
 import { buildSteps, policyResults, trapAlerts, parseRequest, evaluateSandbox } from "../mock/engine.js";
 
-const KEY = "assurix-mock-requests-v1";
+const KEY = "assurix-meridian-v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = (db) => localStorage.setItem(KEY, JSON.stringify(db));
 

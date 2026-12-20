@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Shell from "./Shell.jsx";
+import ProcessFlow from "../components/ProcessFlow.jsx";
 import {
   getUsers, getVendors, getDepartments, listAllRequests, getDetail,
   getTasksFor, parseText, submitRequest, actOnStep, resubmitRequest, resetDemo, getAllocation, nameOf,
@@ -20,14 +21,14 @@ const STEP_LABEL = {
 const SCENARIOS = [
   { id: "normal", title: "1 · Normal Approval", desc: "Laptop ₹70,000 moves through quotes, budget check and approval to completion.",
     form: { employeeId: "E01", category: "IT hardware", item: "replacement laptop", quantity: 1, amount: 70000, vendor: "TechNova Systems", reason: "Current laptop keeps crashing" } },
-  { id: "escalation", title: "2 · Automatic Escalation ★", desc: "Laptop ₹75,000 waits on Ms Fernandes. Do nothing — watch the 30-second countdown escalate it automatically.",
+  { id: "escalation", title: "2 · Automatic Escalation ★", desc: "Laptop ₹75,000 waits on Ms Fernandes. Unanswered approvals escalate to her manager after 30 seconds in the demo.",
     form: { employeeId: "E01", category: "IT hardware", item: "laptop", quantity: 1, amount: 75000, vendor: "TechNova Systems", reason: "New laptop for development" }, prepare: true },
   { id: "budget", title: "3 · Budget Violation", desc: "₹6,20,000 against Engineering's ₹3,80,000. Blocked unless Finance grants an exception.",
-    form: { employeeId: "E09", category: "IT hardware", item: "server", quantity: 1, amount: 620000, vendor: "TechNova Systems", reason: "Production server replacement" } },
-  { id: "cumulative", title: "4 · Cumulative Department Limit", desc: "Engineering may request max 2 laptops this period. Submit 2, then try another — rejected with the exact reason.",
+    form: { employeeId: "E02", category: "IT hardware", item: "server", quantity: 1, amount: 620000, vendor: "TechNova Systems", reason: "Production server replacement" } },
+  { id: "cumulative", title: "4 · Cumulative Department Limit", desc: "Request two laptops for ₹1,40,000. Each department can request up to two in total.",
     form: { employeeId: "E01", category: "IT hardware", item: "laptop", quantity: 2, amount: 140000, vendor: "TechNova Systems", reason: "Two developer laptops" } },
   { id: "duplicate", title: "5 · Duplicate Approval", desc: "Approve once, then try again. The backend refuses to count it twice.",
-    form: { employeeId: "E01", category: "IT hardware", item: "monitor", quantity: 1, amount: 25000, vendor: "Vertex Electronics", reason: "Second screen for development" }, prepare: true },
+    form: { employeeId: "E01", category: "IT hardware", item: "monitor", quantity: 1, amount: 25000, vendor: "Sahyadri Office Supplies", reason: "Second screen for development" }, prepare: true },
 ];
 const inputCls = "mt-2 w-full bg-black/35 border border-white/12 rounded-lg px-3.5 py-2.5 text-white";
 const labelCls = "block text-sm text-white/65";
@@ -80,12 +81,16 @@ function Countdown({ step }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
   if (!step?.sla_due) return null;
-  const left = Math.max(0, Math.round((new Date(step.sla_due + "Z").getTime() - now) / 1000));
-  const pct = Math.min(100, Math.max(0, (left / 30) * 100));
+  if (step.data?.needs_human_review) {
+    return <p className="mt-4 font-mono text-sm text-amber-200">Deadline reached. No further manager is available. A human decision is required.</p>;
+  }
+  const left = Math.max(0, Math.ceil((new Date(step.sla_due + "Z").getTime() - now) / 1000));
+  const duration = (Date.parse(step.sla_due + "Z") - Date.parse((step.data?.assigned_at || step.ready_at) + "Z")) / 1000;
+  const pct = Math.min(100, Math.max(0, (left / (duration || 1)) * 100));
   return (
     <div className="mt-4" aria-live="polite">
       <p className="font-mono text-sm text-amber-200">
-        ⏳ {nameOf(step.owner_user_id)} must decide within {left}s — then ASSURIX escalates automatically. Silence is never approval.
+        ⏳ {nameOf(step.owner_user_id)} must decide within {left > 3600 ? Math.ceil(left / 3600) + " hours" : left + "s"} — then ASSURIX escalates automatically. Silence is never approval.
       </p>
       <div className="h-2 rounded-full bg-white/10 mt-2 overflow-hidden">
         <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-red-400 transition-all duration-300" style={{ width: pct + "%" }} />
@@ -100,7 +105,7 @@ function EscalationBanner({ detail, departments }) {
   const d = ev.detail || {};
   const dept = departments?.find((x) => x.name === detail.request.department);
   const pendingSecs = d.previous_due && d.scan_at
-    ? Math.max(0, Math.round((new Date(d.scan_at) - new Date(detail.request.created_at + "Z")) / 1000)) : null;
+    ? Math.max(0, Math.round((new Date(d.scan_at) - new Date(d.previous_assigned_at || detail.request.created_at + "Z")) / 1000)) : null;
   const previous = detail.steps.filter((x) => x.status === "COMPLETED").map((x) => x.name);
   const rows = [
     ["Request", `${detail.request_id} · ${detail.request.item}`],
@@ -151,7 +156,7 @@ export default function SimpleApp() {
   const [form, setForm] = useState({ ...SCENARIOS[0].form });
   const [parsed, setParsed] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [approverId, setApproverId] = useState("E02");
+  const [approverId, setApproverId] = useState("E05");
   const [tasks, setTasks] = useState([]);
   const [taskDetails, setTaskDetails] = useState({});
   const [reasons, setReasons] = useState({});
@@ -163,7 +168,7 @@ export default function SimpleApp() {
   const refreshAdmin = useCallback(async () => {
     const rows = await listAllRequests();
     setAll(rows);
-    const processed = rows.filter((r) => r.intent === "purchase" || ["BLOCKED", "REJECTED", "COMPLETED"].includes(r.status));
+    const processed = rows.filter((r) => r.intent !== "follow_up" && (r.intent === "purchase" || ["BLOCKED", "REJECTED", "COMPLETED"].includes(r.status)));
     setAdminDetails(await Promise.all(processed.slice(-12).map((r) => getDetail(r.id).catch(() => null))).then((d) => d.filter(Boolean)));
   }, []);
   const loadTasks = useCallback(async () => {
@@ -179,8 +184,22 @@ export default function SimpleApp() {
       .catch(setError);
   }, []);
   useEffect(() => {
-    if (employee?.department && form.item) getAllocation(employee.department, form.item).then(setAllocation).catch(() => setAllocation(null));
-  }, [employee?.department, form.item, detail?.request_id, notice]);
+    const dept = employee?.department;
+    if (tab !== "employee" || !dept || !form.item.trim()) {
+      setAllocation(null);
+      return;
+    }
+    let active = true;
+    const refresh = () => getAllocation(dept, form.item)
+      .then((info) => { if (active) setAllocation(info); })
+      .catch(() => { if (active) setAllocation(null); });
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
+  }, [tab, employee?.department, form.item, detail?.request_id, detail?.status, notice, error]);
+  useEffect(() => {
+    setError((prev) => prev?.error === "allocation_limit" ? null : prev);
+  }, [form]);
   useEffect(() => { if (tab === "approver") loadTasks().catch(setError); if (tab === "admin") refreshAdmin().catch(setError); }, [tab, loadTasks, refreshAdmin]);
   // Live polling: automatic escalation appears without pressing anything.
   useEffect(() => {
@@ -218,11 +237,20 @@ export default function SimpleApp() {
       const p = await parseText(text, f.employeeId);
       setParsed(p);
       let d = await submitRequest({ ...f, text });
+      if (d.decision === "follow_up_linked" && d.original_request_id) {
+        const original = await getDetail(d.original_request_id);
+        setDetail(original);
+        setNotice(`Already submitted as ${original.request_id}. Showing its current status.`);
+        return original;
+      }
       if (prepare) d = await prepareToApproval(d);
       setDetail(d);
       setNotice(`Request ${d.request_id} created — ${STATUS_LABEL[d.status] || d.status}.`);
       return d;
-    } catch (e) { setError(e); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.error === "allocation_limit") setDetail(null);
+      setError(e);
+    } finally { setBusy(false); }
   };
   const runScenario = async (s) => {
     setForm({ ...s.form });
@@ -267,7 +295,7 @@ export default function SimpleApp() {
     } finally { setBusy(false); }
   };
   const stats = useMemo(() => {
-    const processed = all.filter((r) => r.intent);
+    const processed = all.filter((r) => r.intent && r.intent !== "follow_up");
     return {
       total: processed.length,
       pending: processed.filter((r) => ["IN_PROGRESS", "WAITING_APPROVAL", "POLICY_CHECKED"].includes(r.status)).length,
@@ -336,11 +364,14 @@ export default function SimpleApp() {
               <label className={labelCls}>Reason
                 <input className={inputCls} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></label>
             </div>
-            {allocation?.limit != null && (
-              <p className={`mt-6 rounded-xl border px-4 py-3 text-sm ${allocation.remaining === 0 ? "border-red-300/40 text-red-200" : "border-cyan2/30 text-white/75"}`}>
+            {allocation?.limit != null && allocation.department === employee?.department && (
+              <p className={`mt-6 rounded-xl border px-4 py-3 text-sm ${form.quantity > allocation.remaining ? "border-red-300/40 text-red-200" : "border-cyan2/30 text-white/75"}`}>
                 Department allocation ({allocation.period}): <b>{allocation.department}</b> may request max{" "}
                 <b>{allocation.limit} {allocation.item}s</b> · reserved/approved <b>{allocation.reserved}</b> · remaining{" "}
-                <b>{allocation.remaining}</b>.{allocation.remaining === 0 ? " Limit reached — further requests will be rejected by policy." : ""}
+                <b>{allocation.remaining}</b>.
+                {error?.error === "allocation_limit"
+                  ? <span role="alert" className="block mt-1 text-red-200">Request rejected. The quantity exceeds the remaining allocation.</span>
+                  : form.quantity > allocation.remaining && " This quantity exceeds the department limit."}
               </p>
             )}
             <button disabled={busy || !form.item || !form.amount} onClick={() => submit(form, false)}
@@ -415,7 +446,7 @@ export default function SimpleApp() {
           <div className="glass p-6 mt-6">
             <h3 className="font-display text-xl font-semibold">Recent requests</h3>
             <div className="mt-4 space-y-2">
-              {all.filter((r) => r.intent).slice(-10).reverse().map((r) => (
+              {all.filter((r) => r.intent && r.intent !== "follow_up").slice(-10).reverse().map((r) => (
                 <button key={r.id} onClick={() => getDetail(r.id).then(setDetail).catch(setError)}
                   className="w-full flex flex-wrap justify-between gap-2 text-left rounded-lg border border-white/10 bg-black/25 px-4 py-3 hover:border-cyan2/50 transition">
                   <span><b>{r.id}</b> · {r.item || r.subject} · {nameOf(r.requester_id)}</span>
@@ -440,6 +471,7 @@ export default function SimpleApp() {
 
       {detail && (
         <div className="glass p-6 md:p-8 mt-8">
+          <ProcessFlow detail={detail} />
           <div className="flex flex-wrap justify-between gap-3 items-center">
             <h2 className="font-display text-2xl font-semibold">{detail.request_id} · {detail.request.item} · {inr(detail.request.amount)}</h2>
             <span className="font-mono text-xs tracking-[0.2em] px-4 py-2 rounded-full border border-cyan2/50 text-cyan2">{STATUS_LABEL[detail.status] || detail.status}</span>
@@ -450,7 +482,7 @@ export default function SimpleApp() {
               return next ? <> · Now with <b className="text-white">{nameOf(next.owner_user_id)}</b> ({next.name})</> : null; })()}
           </p>
           <Workflow detail={detail} />
-          {(() => { const w = detail.steps.find((x) => x.status === "WAITING_APPROVAL"); return w ? <Countdown step={w} /> : null; })()}
+          {(() => { const w = detail.steps.find((x) => x.status === "WAITING_APPROVAL"); return w && !(tab === "approver" && tasks.some((t) => t.id === w.id && t.owner_user_id === w.owner_user_id)) ? <Countdown step={w} /> : null; })()}
           <EscalationBanner detail={detail} departments={departments} />
           <Explanation detail={detail} />
           {detail.status === "CHANGES_REQUESTED" && (

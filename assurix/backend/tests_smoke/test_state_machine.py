@@ -16,7 +16,7 @@ from app.models import Approval, AuditLog, Request, WorkflowStep
 from app.services import audit
 from app.services.state_machine import transition, InvalidTransition
 
-AT = datetime(2026, 12, 20, 4, 30)
+AT = datetime(2026, 11, 12, 4, 30)
 
 
 @pytest.fixture
@@ -49,15 +49,15 @@ def plan(session):
     req.quotes_received = 2
     for state in ("PARSED", "POLICY_CHECKED", "IN_PROGRESS"):
         move(session, req, state)
-    collect = add_step(session, "quote_collection", 1, "task", "E06")
-    approval = add_step(session, "approval_1", 2, "approval", "E02", [collect.id])
+    collect = add_step(session, "quote_collection", 1, "task", "E13")
+    approval = add_step(session, "approval_1", 2, "approval", "E05", [collect.id])
     return req, collect, approval
 
 
 def waiting(session):
     req, collect, approval = plan(session)
     move(session, collect, "READY")
-    move(session, collect, "COMPLETED", "E06")
+    move(session, collect, "COMPLETED", "E13")
     move(session, approval, "READY")
     move(session, approval, "WAITING_APPROVAL")
     return req, approval
@@ -66,14 +66,14 @@ def waiting(session):
 def test_sequential_approvals_and_audit_api(engine):
     with Session(engine) as session, audit.transaction(session):
         req, first = waiting(session)
-        second = add_step(session, "approval_2", 3, "approval", "E04", [first.id])
+        second = add_step(session, "approval_2", 3, "approval", "E11", [first.id])
         second.owner_role = "Finance Head"
         assert req.status == "WAITING_APPROVAL"
-        move(session, first, "COMPLETED", "E02")
+        move(session, first, "COMPLETED", "E05")
         assert req.status == "IN_PROGRESS"
         move(session, second, "READY")
         move(session, second, "WAITING_APPROVAL")
-        move(session, second, "COMPLETED", "E04")
+        move(session, second, "COMPLETED", "E11")
         assert req.status == "APPROVED"
         assert session.scalar(select(func.count()).select_from(Approval)) == 2
         move(session, req, "EXECUTING")
@@ -88,7 +88,7 @@ def test_sequential_approvals_and_audit_api(engine):
         assert [r["id"] for r in rows] == sorted(r["id"] for r in rows)
         assert all(r["policy_code"] and r["detail"]["reason"] for r in rows)
         assert rows[-1]["detail"]["to"] == "COMPLETED"
-        assert any(r["actor"] == "E04" and r["detail"]["to"] == "APPROVED" for r in rows)
+        assert any(r["actor"] == "E11" and r["detail"]["to"] == "APPROVED" for r in rows)
         assert client.get("/audit/R002").json() == []
         result = client.get("/audit/unknown")
         assert result.status_code == 404 and result.json()["error"] == "not_found"
@@ -104,7 +104,7 @@ def test_dependency_guards(engine):
         assert error.value.payload["detail"] == {"from": "PENDING", "to": "READY"}
         with pytest.raises(InvalidTransition):
             move(session, req, "WAITING_APPROVAL")
-        foreign = add_step(session, "other", 1, "task", "E06", request_id="R002")
+        foreign = add_step(session, "other", 1, "task", "E13", request_id="R002")
         foreign.status = "COMPLETED"
         collect.depends_on = [foreign.id]
         with pytest.raises(InvalidTransition):
@@ -131,10 +131,10 @@ def test_missing_reason_and_quotes(engine):
         req.quotes_received = 1
         for target, reason in [("REJECTED", " "), ("COMPLETED", "looks fine")]:
             with pytest.raises(AppError) as err:
-                move(session, approval, target, "E02", reason)
+                move(session, approval, target, "E05", reason)
             assert err.value.status == 422
         assert not session.scalar(select(Approval))
-        move(session, approval, "REJECTED", "E02", "Wrong spec")
+        move(session, approval, "REJECTED", "E05", "Wrong spec")
         assert req.status == "REJECTED"
         assert session.scalar(select(Approval)).decision == "rejected"
 
@@ -142,10 +142,10 @@ def test_missing_reason_and_quotes(engine):
 def test_changes_preserve_steps(engine):
     with Session(engine) as session, audit.transaction(session):
         req, approval = waiting(session)
-        move(session, req, "CHANGES_REQUESTED", "E02", "Need more details")
+        move(session, req, "CHANGES_REQUESTED", "E05", "Need more details")
         assert approval.status == "WAITING_APPROVAL"
         with pytest.raises(InvalidTransition):
-            move(session, approval, "COMPLETED", "E02")
+            move(session, approval, "COMPLETED", "E05")
         with pytest.raises(InvalidTransition):
             move(session, req, "IN_PROGRESS")
         move(session, approval, "SUPERSEDED")
@@ -167,14 +167,14 @@ def test_escalation_requires_deadline_and_reroute(engine):
         with pytest.raises(AppError) as error:
             move(session, approval, "WAITING_APPROVAL")
         assert error.value.status == 403
-        approval.owner_user_id = "E08"
+        approval.owner_user_id = "E16"
         move(session, approval, "WAITING_APPROVAL", at=AT + timedelta(seconds=2))
         assert req.status == "WAITING_APPROVAL"
         assert not session.scalar(select(Approval))
-        assert audit.history(session, req.id)[-1].detail["previous_owner_id"] == "E02"
+        assert audit.history(session, req.id)[-1].detail["previous_owner_id"] == "E05"
         with pytest.raises(AppError):
-            move(session, approval, "COMPLETED", "E08", at=datetime(2027, 1, 1))
-        move(session, approval, "COMPLETED", "E08")
+            move(session, approval, "COMPLETED", "E16", at=datetime(2027, 1, 1))
+        move(session, approval, "COMPLETED", "E16")
         assert req.status == "APPROVED"
 
 
@@ -196,9 +196,9 @@ def test_non_purchase_and_blocked_guards(engine):
 def test_retry_and_replay(engine):
     with Session(engine) as session, audit.transaction(session):
         req, approval = waiting(session)
-        move(session, approval, "COMPLETED", "E02")
+        move(session, approval, "COMPLETED", "E05")
         with pytest.raises(InvalidTransition):
-            move(session, approval, "COMPLETED", "E02")
+            move(session, approval, "COMPLETED", "E05")
         assert session.scalar(select(func.count()).select_from(Approval)) == 1
         move(session, req, "EXECUTING")
         move(session, req, "BLOCKED", reason="tool_failure")
@@ -218,7 +218,7 @@ def test_audit_failure_rolls_back_whole_decision(engine):
         """)
     with pytest.raises(IntegrityError, match="audit unavailable"):
         with Session(engine) as session, audit.transaction(session):
-            move(session, session.get(WorkflowStep, step_id), "COMPLETED", "E02")
+            move(session, session.get(WorkflowStep, step_id), "COMPLETED", "E05")
     with Session(engine) as session:
         assert session.get(Request, "R001").status == "WAITING_APPROVAL"
         assert session.get(WorkflowStep, step_id).status == "WAITING_APPROVAL"
@@ -236,7 +236,7 @@ def test_append_only_and_stale_sessions(engine):
             with audit.transaction(stale):
                 move(stale, old, "PARSED")
     with engine.begin() as conn:
-        for sql in ("UPDATE audit_log SET actor='E02'", "DELETE FROM audit_log",
+        for sql in ("UPDATE audit_log SET actor='E05'", "DELETE FROM audit_log",
                     "INSERT OR REPLACE INTO audit_log SELECT * FROM audit_log"):
             with pytest.raises(IntegrityError, match="append-only"):
                 conn.exec_driver_sql(sql)
@@ -248,13 +248,13 @@ def test_pending_vendor_and_security_hold(engine):
         move(session, req, "PARSED")
         move(session, req, "POLICY_CHECKED")
         move(session, req, "BLOCKED", reason="vendor_pending")
-        onboard = add_step(session, "vendor_onboarding", 1, "task", "E06", request_id=req.id)
+        onboard = add_step(session, "vendor_onboarding", 1, "task", "E13", request_id=req.id)
         move(session, onboard, "READY")
-        move(session, onboard, "COMPLETED", "E06")
+        move(session, onboard, "COMPLETED", "E13")
         assert req.status == "IN_PROGRESS" and req.block_reason is None
-        review = add_step(session, "security_review", 2, "task", "E07", [onboard.id], req.id)
+        review = add_step(session, "security_review", 2, "task", "E08", [onboard.id], req.id)
         move(session, review, "READY")
-        move(session, review, "BLOCKED", "E07", "security_review_failed")
+        move(session, review, "BLOCKED", "E08", "security_review_failed")
         assert req.status == "BLOCKED" and req.block_reason == "security_review_failed"
         with pytest.raises(InvalidTransition):
             move(session, req, "EXECUTING")
@@ -263,10 +263,10 @@ def test_pending_vendor_and_security_hold(engine):
 def test_delegation_uses_india_calendar(engine):
     with Session(engine) as session, audit.transaction(session):
         req, approval = waiting(session)
-        approval.owner_user_id = "E08"
-        # Dec 31 at 19:00 UTC is Jan 1 in India. The grant has expired.
+        approval.owner_user_id = "E16"
+        # Nov 20 at 19:00 UTC is Nov 21 in India. The grant has expired.
         with pytest.raises(AppError) as err:
-            move(session, approval, "COMPLETED", "E08", at=datetime(2026, 12, 31, 19))
+            move(session, approval, "COMPLETED", "E16", at=datetime(2026, 11, 20, 19))
         assert err.value.status == 403
         assert req.status == "WAITING_APPROVAL"
 

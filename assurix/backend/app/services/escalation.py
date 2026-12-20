@@ -28,6 +28,8 @@ def _replacement(ref, row, step, at):
         return not (person["leave_start"] and person["leave_end"]
                     and person["leave_start"] <= day <= person["leave_end"])
 
+    if available(owner["manager_id"]):
+        return owner["manager_id"], "manager"
     delegate = owner["delegate_id"]
     if available(delegate) and any(
         g["approver_id"] == owner["id"] and g["delegate_id"] == delegate
@@ -35,8 +37,6 @@ def _replacement(ref, row, step, at):
         and g["valid_from"] <= day <= g["valid_to"] for g in ref.delegations
     ):
         return delegate, "active_delegate"
-    if available(owner["manager_id"]):
-        return owner["manager_id"], "manager"
     return None, None
 
 
@@ -62,7 +62,7 @@ def _scan_step(session, row, step, ref, at, report):
     start = datetime.fromisoformat(state["assigned_at"]) if state.get("assigned_at") else step.ready_at
     if not start or not step.sla_due or at < start:
         return
-    reminder, _ = approval_deadlines(start, ref)
+    reminder, _ = approval_deadlines(start, ref, row.urgent)
     if at <= step.sla_due:
         if state.get("pending_escalation_notice"):
             if not _notify(session, row, step, "escalation", at, report):
@@ -95,13 +95,14 @@ def _scan_step(session, row, step, ref, at, report):
     transition(step, "ESCALATED", actor="system", reason="Approval SLA exceeded",
                policy_code="P-06", session=session, at=at)
     step.owner_user_id = candidate
-    step.sla_due = approval_deadlines(at, ref)[1]
-    step.data = {**step.data, "assigned_at": at.isoformat(), "reminded_at": None,
+    step.sla_due = approval_deadlines(at, ref, row.urgent)[1]
+    step.data = {**step.data, "escalated_from": previous, "assigned_at": at.isoformat(), "reminded_at": None,
                  "previous_owners": [*state.get("previous_owners", []), previous],
                  "needs_human_review": False}
     transition(step, "WAITING_APPROVAL", actor="system", reason=reason,
                policy_code="P-06", session=session, at=at)
     event = dict(request_id=row.id, step_id=step.id, previous_owner_id=previous,
+                 previous_assigned_at=start.isoformat() + "Z",
                  owner_id=candidate, reason=reason, previous_due=deadline.isoformat() + "Z",
                  sla_due=step.sla_due.isoformat() + "Z", scan_at=at.isoformat() + "Z")
     audit.write(session, row.id, "system", "approval_rerouted", "P-06", event)
@@ -112,7 +113,6 @@ def _scan_step(session, row, step, ref, at, report):
 
 
 def scan(session, at):
-    ref = reference_data.load(session)
     pairs = session.execute(select(Request, WorkflowStep).join(
         WorkflowStep, Request.id == WorkflowStep.request_id).where(
             Request.status == "WAITING_APPROVAL", WorkflowStep.kind == "approval",
@@ -120,6 +120,9 @@ def scan(session, at):
     report = dict(as_of=at.isoformat() + "Z", scanned=len(pairs), reminders_sent=0,
                   escalations=0, escalation_notices=0, rerouted=[], needs_human_review=[],
                   failed_notifications=[])
+    if not pairs:
+        return report
+    ref = reference_data.load(session)
     for row, step in pairs:
         _scan_step(session, row, step, ref, at, report)
     report["escalations"] = len(report["rerouted"])

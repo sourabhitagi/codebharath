@@ -61,7 +61,7 @@ def test_twenty_previews_leave_all_rows_unchanged(client):
     try:
         for i in range(20):
             preview(client, amount=(24000, 70000, 210000, 620000)[i % 4],
-                    vendor=("V01", "V02", "V04", "V05", "V03")[i % 5],
+                    vendor=("V02", "V08", "V04", "V09", "V03")[i % 5],
                     quote_count=i % 4, department=("Engineering", "Operations")[i % 2],
                     approver_on_leave=i >= 10)
     finally:
@@ -86,19 +86,19 @@ def test_demo_and_engine_parity(client):
         assert result == policy_engine.evaluate_policy(inp, ref).model_dump(mode="json")
         assert result["approvers"] == roles and result["quotes_required"] == quotes
     assert result["budget_status"] == "exception_required" and result["quotes_missing"] == 1
-    assert result["expected_wait"] == "Finance median 63.4h"
+    assert result["expected_wait"] == "Finance median 61.8h"
     assert {"P-01", "P-02", "P-04"}.issubset(result["policy_codes"])
-    assert preview(client, vendor="V01", department="D01") == result
+    assert preview(client, vendor="V02", department="D01") == result
     assert preview(client, vendor="  technova SYSTEMS ", department="engineering") == result
 
 
 def test_every_control_and_current_balance(client):
-    assert preview(client, vendor="V02")["decision"] == "blocked"
-    assert preview(client, vendor="V05")["decision"] == "paused"
+    assert preview(client, vendor="V08")["decision"] == "blocked"
+    assert preview(client, vendor="V09")["decision"] == "paused"
     assert preview(client, vendor="V04")["security_review_required"]
-    assert preview(client, department="Operations")["budget_status"] == "within_budget"
+    assert preview(client, department="IT", amount=500000)["budget_status"] == "within_budget"
     assert preview(client, quote_count=3)["quotes_missing"] == 0
-    assert preview(client, approver_on_leave=True)["delegate"] == "Kavya Menon"
+    assert preview(client, approver_on_leave=True)["delegate"] == "Shweta Pawar"
     assert preview(client, amount=70000)["budget_status"] == "within_budget"
     with client.app.state.bind.begin() as conn:
         assert conn.exec_driver_sql("PRAGMA query_only").scalar_one() == 0

@@ -1,7 +1,9 @@
-"""Import only synthetic v1 source records. Run from backend with python -m app.seed."""
+"""Import only CodeBharat PS2 fictional source records. Run from backend with python -m app.seed."""
+from collections import Counter
+from .meridian import PARAMETERS, working_day
 import csv
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
@@ -12,93 +14,113 @@ from .models import (
 )
 
 EXPECTED = {
-    User: 18, Department: 7, Budget: 7, Vendor: 10, Delegation: 4,
+    User: 18, Department: 7, Budget: 7, Vendor: 10, Delegation: 1,
     Policy: 10, Request: 31, HistoricalCase: 300, PastCase: 2475,
 }
 
 
+# The event kit has no numeric department IDs or dated budget snapshot.
+# Use its listed department order and the first working day of its demo month.
+SNAPSHOT = date(2026, 12, 1)
+IST = timezone(timedelta(hours=5, minutes=30))
+APPROVAL_ROLES = {
+    "manager_approval": "Line Manager", "dept_head_approval": "Department Head",
+    "finance_approval": "Finance Head", "director_approval": "Director",
+}
+
+
 def utc(value):
-    dt = datetime.fromisoformat(value)
-    if dt.utcoffset() is None:
-        raise ValueError("Missing source timezone")
-    return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=IST)
+    return stamp.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def load(root):
     def read(path):
-        return json.loads((root / path).read_text(encoding="utf-8"))
+        return json.loads((root / path).read_text(encoding="utf-8-sig"))
 
     def rows(path):
         with (root / path).open(encoding="utf-8-sig", newline="") as stream:
-            return [{k: v or None for k, v in row.items()} for row in csv.DictReader(stream)]
+            yield from csv.DictReader(stream)
 
     company = read("org/company.json")
-    rules = read("policies/rules.json")
-    for source in (company, rules):
-        if source["synthetic"] is not True or source["official"] is not False or source["currency"] != "INR":
-            raise ValueError("Expected synthetic development data in INR")
+    if company["company"] != "Meridian Components Pvt Ltd (fictional)":
+        raise ValueError("Expected the CodeBharat PS2 Meridian kit")
+    ids = {name: f"D{i:02}" for i, name in enumerate(company["departments"], 1)}
     data = {model: [] for model in EXPECTED}
-    budgets = rows("org/budgets.csv")
-    for b in budgets:
-        for key in ("budget_total", "budget_spent", "budget_remaining"):
-            b[key] = int(b[key])
-        b["as_of"] = date.fromisoformat(b["as_of"])
-        if b["currency"] != "INR" or b["as_of"].isoformat() != company["budget_snapshot_as_of"]:
-            raise ValueError("Budget snapshot mismatch")
-    data[Budget] = budgets
-    balances = {b["department_id"]: b for b in budgets}
-    departments = rows("org/departments.csv")
-    for d in departments:
-        budget = balances[d["id"]]
-        d.update(budget_total=budget["budget_total"], budget_remaining=budget["budget_remaining"])
-    data[Department] = departments
-    names = {d["id"]: d["name"] for d in departments}
-
-    users = rows("org/employees.csv")
-    for u in users:
-        u["department"] = names[u["department_id"]]
-        for source, target in (("leave_from", "leave_start"), ("leave_to", "leave_end")):
-            value = u.pop(source)
-            u[target] = date.fromisoformat(value) if value else None
-    data[User] = users
-    membership = {u["id"]: u["department_id"] for u in users}
-    data[Vendor] = rows("org/vendors.csv")
-    data[Delegation] = rows("org/delegations.csv")
-    for d in data[Delegation]:
-        for field in ("valid_from", "valid_to"):
-            d[field] = date.fromisoformat(d[field])
-
-    for number in range(1, 11):
-        code = f"P-{number:02}"
-        rule = rules["rules"][code]
-        markdown = (root / "policies" / (code + ".md")).read_text(encoding="utf-8")
-        data[Policy].append(dict(code=code, title=rule["title"], rule_text=markdown,
-                                 structured_rule=rule))
+    heads = {}
+    people = {}
+    for u in rows("org/employees.csv"):
+        dept = u["department"]
+        if dept not in ids and dept != "Management":
+            raise ValueError(f"Unknown department {dept}")
+        if u["role"].endswith(" Head"):
+            if dept in heads:
+                raise ValueError(f"Multiple heads for {dept}")
+            heads[dept] = u["id"]
+        start = date.fromisoformat(u["on_leave_from"]) if u["on_leave_from"] else None
+        end = date.fromisoformat(u["on_leave_to"]) if u["on_leave_to"] else None
+        user = dict(id=u["id"], name=u["name"], department=dept, department_id=ids.get(dept),
+                    role=u["role"], manager_id=u["reports_to"] or None, leave_start=start,
+                    leave_end=end, delegate_id=u["delegate"] or None)
+        people[u["id"]] = user
+        data[User].append(user)
+        if u["delegate"]:
+            if not start or not end or start > end:
+                raise ValueError("Delegation requires valid leave dates")
+            data[Delegation].append(dict(approver_id=u["id"], delegate_id=u["delegate"],
+                                         valid_from=start, valid_to=end, scope="leave_approval"))
+    for b in rows("org/budgets_2026Q4.csv"):
+        dept = b["department"]
+        total, spent, balance = (int(b[k + "_inr"]) for k in ("allocated", "spent", "remaining"))
+        if total - spent != balance or min(balance, spent) < 0:
+            raise ValueError(f"Invalid Q4 balance for {dept}")
+        data[Department].append(dict(id=ids[dept], name=dept, head_id=heads[dept],
+                                     budget_total=total, budget_remaining=balance))
+        data[Budget].append(dict(department_id=ids[dept], currency="INR", budget_total=total,
+                                 budget_spent=spent, budget_remaining=balance, as_of=SNAPSHOT))
+    data[Vendor] = list(rows("org/vendors.csv"))
+    for file in sorted((root / "policies").glob("P??_*.md")):
+        markdown = file.read_text(encoding="utf-8-sig")
+        _, code, title = markdown.splitlines()[0].split(" ", 2)
+        if code.replace("-", "") != file.name[:3]:
+            raise ValueError(f"Policy code mismatch: {file}")
+        rule = dict(title=title, source=file.name, parameters=PARAMETERS[code])
+        data[Policy].append(dict(code=code, title=title, rule_text=markdown, structured_rule=rule))
 
     for r in read("requests/inbox.json"):
-        dept = r["department_id"]
-        if membership[r["requester_id"]] != dept:
-            raise ValueError(f"Requester department mismatch for {r['id']}")
+        person = people[r["from_id"]]
+        if person["name"] != r["from"]:
+            raise ValueError(f"Invalid sender on {r['id']}")
         data[Request].append(dict(
-            id=r["id"], source_id=r["id"], requester_id=r["requester_id"],
-            department_id=dept, department=names[dept], subject=r["subject"],
-            raw_text=r["raw_text"], source_created_at=r["created_at"],
-            created_at=utc(r["created_at"]), request_date=datetime.fromisoformat(r["created_at"]).date(),
-            status="SUBMITTED",
-        ))
+            id=r["id"], source_id=r["id"], requester_id=person["id"],
+            department=person["department"], department_id=person["department_id"],
+            subject=r["subject"], raw_text=r["body"], source_created_at=r["received_at"],
+            created_at=utc(r["received_at"]), request_date=date.fromisoformat(r["received_at"][:10]),
+            status="SUBMITTED"))
 
-    data[HistoricalCase] = rows("history/cases.csv")
-    for case in data[HistoricalCase]:
-        case["amount"] = int(case["amount"])
-        for field in ("created_at", "completed_at"):
-            case[field] = utc(case[field])
-    data[PastCase] = rows("history/past_cases.csv")
-    for step in data[PastCase]:
-        step["sequence"] = int(step["sequence"])
-        for field in ("ready_at", "started_at", "completed_at"):
-            step[field] = utc(step[field])
-        for field in ("wait_hours", "work_hours", "sla_hours"):
-            step[field] = float(step[field]) if step[field] is not None else None
+    # The history identifies step owners by team only. It never identifies
+    # individual buyers, vendors, or the department requesting the purchase.
+    cases = {}
+    sequences = Counter()
+    for s in rows("history/past_cases.csv"):
+        cid = s["case_id"]
+        ready, start, end = map(utc, (s["became_ready_at"], s["work_started_at"], s["completed_at"]))
+        case = cases.setdefault(cid, dict(case_id=cid, amount=int(s["amount_inr"]),
+                                         currency="INR", created_at=ready, completed_at=ready))
+        if not case["completed_at"] <= ready <= start <= end or int(s["amount_inr"]) != case["amount"]:
+            raise ValueError(f"Inconsistent step history for {cid}")
+        case.update(completed_at=end, outcome=s["outcome"])
+        sequences[cid] += 1
+        role = APPROVAL_ROLES.get(s["step"])
+        due = working_day(ready, 2) if role else None
+        data[PastCase].append(dict(case_id=cid, sequence=sequences[cid], step=s["step"],
+            owner_role=role or s["department"], owner_id=None, source_department=s["department"],
+            ready_at=ready, started_at=start, completed_at=end, outcome=s["outcome"],
+            wait_hours=(start-ready).total_seconds()/3600, work_hours=(end-start).total_seconds()/3600,
+            sla_hours=(due-ready).total_seconds()/3600 if due else None))
+    data[HistoricalCase] = list(cases.values())
     return data
 
 
@@ -125,6 +147,8 @@ def seed(bind=db.engine, root=config.DATA_DIR):
                 saved = stored[identity]
                 for field, value in record.items():
                     if model is Department and field in ("budget_remaining", "budget_total"):
+                        continue
+                    if model is Vendor and field == "status" and value == "pending_onboarding" and saved[field] == "approved":
                         continue
                     if model is Request and field == "status":
                         continue
@@ -170,6 +194,6 @@ if __name__ == "__main__":
     parser.add_argument("--reset", action="store_true",
                         help="Replace the entire selected development database. Discards live records.")
     args = parser.parse_args()
-    print("Synthetic development data only")
+    print("CodeBharat PS2 | Meridian Components | fictional company")
     print(json.dumps(reset() if args.reset else seed(), sort_keys=True))
     print("Verified source records, SQLite integrity and foreign keys.")

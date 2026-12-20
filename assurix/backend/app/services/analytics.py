@@ -24,7 +24,7 @@ def _summary(name, rows):
     waits = [r.wait_hours for r in rows if r.wait_hours is not None]
     work = [r.work_hours for r in rows if r.work_hours is not None]
     sla = [r for r in rows if r.sla_hours is not None and r.wait_hours is not None]
-    breaches = sum(r.wait_hours > r.sla_hours for r in sla)
+    breaches = sum(r.wait_hours + (r.work_hours or 0) > r.sla_hours for r in sla)
     over = sum(w > 48 for w in waits)
     return dict(step=name, external=name.casefold() == "delivery",
                 case_count=len({r.case_id for r in rows}), step_count=len(rows),
@@ -81,7 +81,7 @@ def bottlenecks(session):
         "biggest_internal_bottleneck": internal,
         "suggestions": [
             "Prepare quotes and check the budget before Finance receives the request.",
-            "Keep approvals sequential. Remind the current owner after 24 calendar hours.",
+            "Keep approvals sequential. Remind the current owner on the second working day.",
             "Name a Finance delegate with an active grant for peak periods.",
         ],
         "live": _live(session, now()),

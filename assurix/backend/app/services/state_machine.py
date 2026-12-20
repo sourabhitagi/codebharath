@@ -13,7 +13,7 @@ REQUEST_TRANSITIONS = {
     "SUBMITTED": {"PARSED", "BLOCKED"},
     "PARSED": {"POLICY_CHECKED", "COMPLETED", "BLOCKED"},
     "POLICY_CHECKED": {"IN_PROGRESS", "BLOCKED"},
-    "IN_PROGRESS": {"WAITING_APPROVAL", "BLOCKED"},
+    "IN_PROGRESS": {"WAITING_APPROVAL", "BLOCKED", "COMPLETED", "REJECTED"},
     "WAITING_APPROVAL": {"IN_PROGRESS", "APPROVED", "REJECTED", "CHANGES_REQUESTED", "BLOCKED"},
     "CHANGES_REQUESTED": {"PARSED", "IN_PROGRESS", "BLOCKED"},
     "APPROVED": {"EXECUTING", "BLOCKED"},
@@ -58,9 +58,12 @@ def derive_request_status(request, steps):
         return "REJECTED"
     if any(s.status == "BLOCKED" for s in active):
         return "BLOCKED"
+    if request.intent == "vendor_onboarding" and [s.key for s in active] == ["vendor_onboarding", "vendor_finance"]:
+        if all(s.status == "COMPLETED" for s in active):
+            return "COMPLETED"
     if request.status == "BLOCKED":
-        if request.block_reason == "vendor_pending" and any(
-                s.key == "vendor_onboarding" and s.status == "COMPLETED" for s in active):
+        reviews = [s for s in active if s.key in ("vendor_onboarding", "vendor_finance")]
+        if request.block_reason == "vendor_pending" and reviews and all(s.status == "COMPLETED" for s in reviews):
             return "IN_PROGRESS"
         return "BLOCKED"
     if request.status == "EXECUTING":
@@ -93,7 +96,7 @@ def _check_assignment(session, request, step, at):
     """Validate persisted routing. Never select a substitute or approve automatically."""
     owner = session.get(User, step.owner_user_id) if step.owner_user_id else None
     # The synthetic company uses Asia/Kolkata calendar dates for leave and grants.
-    day = (at + timedelta(hours=5, minutes=30)).date()
+    day = request.request_date if request.source_id and not (step.data or {}).get("escalated_from") else (at + timedelta(hours=5, minutes=30)).date()
     denied = AppError(403, "not_authorised", "Approval assignment requires human resolution",
                       policy_code="P-07")
     if not owner or (owner.leave_start and owner.leave_end and owner.leave_start <= day <= owner.leave_end):
@@ -108,7 +111,7 @@ def _check_assignment(session, request, step, at):
              "Finance Head": "finance_approval"}.get(step.owner_role)
     grant = session.scalar(select(Delegation).where(
         Delegation.approver_id == previous, Delegation.delegate_id == owner.id,
-        Delegation.valid_from <= day, Delegation.valid_to >= day, Delegation.scope == scope))
+        Delegation.valid_from <= day, Delegation.valid_to >= day, Delegation.scope.in_((scope, "leave_approval"))))
     if not grant:
         raise denied
 
@@ -188,7 +191,7 @@ def _guard_step(session, request, step, steps, target, actor, reason, at):
                 "Only a resubmission can supersede open steps")
         return
     if request.status == "BLOCKED":
-        require(request.block_reason == "vendor_pending" and step.key == "vendor_onboarding",
+        require(request.block_reason == "vendor_pending" and step.key in ("vendor_onboarding", "vendor_finance"),
                 "Request is blocked")
     else:
         require(request.status in {"IN_PROGRESS", "WAITING_APPROVAL", "APPROVED", "EXECUTING"},
@@ -206,10 +209,10 @@ def _guard_step(session, request, step, steps, target, actor, reason, at):
     if target == "WAITING_APPROVAL":
         require(step.kind == "approval" and step.owner_user_id and
                 step.owner_user_id != request.requester_id, "Named independent approver required")
-        _check_assignment(session, request, step, at)
         if step.status == "ESCALATED":
             require(step.owner_user_id != (step.data or {}).get("escalated_from"),
                     "Escalation needs a new owner")
+        _check_assignment(session, request, step, at)
     if target == "ESCALATED":
         require(step.kind == "approval" and step.sla_due and step.sla_due < at,
                 "Approval deadline has not passed")
@@ -230,7 +233,7 @@ def _guard_step(session, request, step, steps, target, actor, reason, at):
                                policy_code="P-02")
             _decision(session, step, actor, reason, "approved" if target == "COMPLETED" else "rejected")
         elif target == "REJECTED":
-            require(step.key == "vendor_onboarding" and request.status == "BLOCKED",
+            require(step.key in ("vendor_onboarding", "vendor_finance") and (request.status == "BLOCKED" or request.intent == "vendor_onboarding"),
                     "Only onboarding or approval steps can reject")
 
 

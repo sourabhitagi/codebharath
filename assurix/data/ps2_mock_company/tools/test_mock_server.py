@@ -8,7 +8,7 @@ class ToolsTest(unittest.TestCase):
         os.environ['MOCK_TOOLS_DB']=str(Path(self.temp.name)/'test.db')
         os.environ['MOCK_TOOLS_LOG']=str(Path(self.temp.name)/'tools_log.jsonl')
         self.client=TestClient(app)
-        self.payload={'request_id':'R001','requester_id':'E01','approved_by':['E02'],'vendor_id':'V01','amount':70000,'item':'laptop','quantity':1,'idempotency_key':'R001:po'}
+        self.payload={'request_id':'R001','requester_id':'E01','approved_by':['E05'],'vendor_id':'V02','amount':70000,'item':'laptop','quantity':1,'idempotency_key':'R001:po'}
     def tearDown(self):
         self.temp.cleanup()
         os.environ.pop('MOCK_TOOLS_DB',None);os.environ.pop('MOCK_TOOLS_LOG',None)
@@ -22,7 +22,7 @@ class ToolsTest(unittest.TestCase):
             self.assertEqual(r.status_code,200,r.text)
         self.assertEqual(len(Path(os.environ['MOCK_TOOLS_LOG']).read_text().splitlines()),3)
     def test_guards(self):
-        for payload in ({**self.payload,'approved_by':[]},{**self.payload,'approved_by':['E01']},{**self.payload,'vendor_id':'V02'},{**self.payload,'vendor_id':'V05'}):
+        for payload in ({**self.payload,'approved_by':[]},{**self.payload,'approved_by':['E01']},{**self.payload,'vendor_id':'V08'},{**self.payload,'vendor_id':'V09'}):
             self.assertEqual(self.client.post('/po',json=payload).status_code,403)
         r=self.client.post('/notify',json={'request_id':'R005','purpose':'blocked_vendor_alert','message':'Vendor blocked','idempotency_key':'R005:block'})
         self.assertEqual(r.status_code,200,r.text)

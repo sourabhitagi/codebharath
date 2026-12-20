@@ -1,9 +1,0 @@
-{
-  "synthetic": true,
-  "cases": 300,
-  "steps": 2475,
-  "wait_share": 0.980061,
-  "finance_approval_median_wait_hours": 63.437,
-  "finance_approval_over_48h_share": 0.76,
-  "note": "Generated timings, not measured business performance. Recompute in analytics; do not repeat blueprint percentages as measured facts."
-}

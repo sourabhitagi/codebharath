@@ -121,16 +121,16 @@ def rule_p06_urgent(inp, ref):
                        detail="Reason supplied" if valid else "Urgent requests require a reason")
 
 
-def approval_deadlines(ready_at: datetime, ref: ReferenceData):
+def approval_deadlines(ready_at: datetime, ref: ReferenceData, urgent=False):
     from .. import config
     if config.DEMO_APPROVAL_SECONDS > 0:
         return (ready_at + timedelta(seconds=config.DEMO_APPROVAL_SECONDS / 2),
                 ready_at + timedelta(seconds=config.DEMO_APPROVAL_SECONDS))
     rule = ref.rules["P-06"]
-    if rule["clock_basis"] != "calendar_hours":
-        raise ValueError("Unsupported SLA clock")
-    return (ready_at + timedelta(hours=rule["reminder_hours"]),
-            ready_at + timedelta(hours=rule["escalation_hours"]))
+    from ..meridian import working_day
+    days = rule["urgent_working_days" if urgent else "working_days"]
+    reminder = working_day(ready_at, 1) if days > 1 else ready_at
+    return reminder, working_day(ready_at, days)
 
 
 def _base_owner(role, requester, department, ref):
@@ -154,7 +154,7 @@ def rule_p07_delegate(owner, role, day, inp, ref):
     valid = bool(candidate and candidate["id"] not in (inp.requester_id, owner["id"])
                  and not _absent(candidate, day) and any(
                      g["approver_id"] == owner["id"] and g["delegate_id"] == candidate["id"]
-                     and g["scope"] == scope and g["valid_from"] <= day <= g["valid_to"]
+                     and g["scope"] in (scope, "leave_approval") and g["valid_from"] <= day <= g["valid_to"]
                      for g in ref.delegations))
     name = candidate["name"] if valid else "named delegate required"
     if not valid and owner and _absent(owner, day):
@@ -247,7 +247,7 @@ def evaluate_policy(inp: PolicyInput, ref: ReferenceData) -> PolicyResult:
         reasons.append("Missing or invalid: " + ", ".join(missing))
     elif status != "approved":
         decision = "paused"
-        reasons.append("Vendor onboarding required" if status == "pending" else "Procurement review required")
+        reasons.append("Vendor onboarding required" if status == "pending_onboarding" else "Procurement review required")
     else:
         roles, approval = rule_p01_approvers(amount, ref)
         required, quotes = rule_p02_quotes(amount, inp.quote_count, ref)

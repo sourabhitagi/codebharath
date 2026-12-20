@@ -19,7 +19,7 @@ export async function apiFetch(path, options = {}, mockFn) {
       return data;
     } catch (e) {
       if (e && e.error && e.error !== "api_error") throw e;
-      if (!mockFn) throw { error: "unreachable", message: "Backend unreachable.", missing_fields: [] };
+      if (!mockFn || options.method === "POST" && path !== "/sandbox/evaluate") throw { error: "unreachable", message: "Backend unreachable.", missing_fields: [] };
       // fall through to mock
     }
   }

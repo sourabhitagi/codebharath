@@ -1,13 +1,8 @@
 // Integration adapter: translates Kiran's FastAPI contract into the shapes
 // Shrihari's screens already render. No policy logic lives here — every
 // decision, owner and status below comes from the backend response.
-export const USER_NAMES = {
-  E01: "Rohan Desai", E02: "Ms Fernandes", E03: "Arjun Rao", E04: "Meera Shah",
-  E05: "Vikram Sen", E06: "Aditi Kulkarni", E07: "Neha Iyer", E08: "Kavya Menon",
-  E09: "Ishaan Patel", E10: "Prakash Nair", E11: "Divya Rao", E12: "Aman Joseph",
-  E13: "Anita Das", E14: "Sanjay Verma", E15: "Pooja Bhat", E16: "Farah Khan",
-  E17: "Rahul Sethi", E18: "Nisha Roy",
-};
+import { USER_NAMES } from "../mock/data.js";
+export { USER_NAMES };
 export const USER_IDS = Object.fromEntries(Object.entries(USER_NAMES).map(([id, name]) => [name, id]));
 export const nameOf = (id) => USER_NAMES[id] || id || "Workflow engine";
 
@@ -17,6 +12,7 @@ const STEP_STATUS = {
   BLOCKED: "blocked", REJECTED: "rejected",
 };
 const STEP_DESC = {
+  vendor_finance: "Finance must independently confirm onboarding before the vendor can be used.",
   vendor_onboarding: "Procurement verifies the pending vendor's documents before any approval.",
   quote_collection: "Procurement collects the written quotes P-02 requires.",
   budget_check: "Finance verifies the department budget balance (P-04).",
@@ -76,7 +72,7 @@ export function normalizeDetail(detail) {
       evidence: typeof t.evidence === "string" ? t.evidence : JSON.stringify(t.evidence || {}),
       detail: t.explanation || humanize(t.action),
     })),
-    notes: [...(policy.blocking_reasons || []), ...(detail.message ? [detail.message] : [])],
+    notes: [detail.answer, ...(r.intent === "follow_up" ? ["Linked to " + r.linked_request_ids.join(", ")] : []), ...(policy.blocking_reasons || []), ...(detail.message ? [detail.message] : [])].filter(Boolean),
     audit: (detail.audit || []).map((a) => ({
       actor: nameOf(a.actor),
       action: `${humanize(a.action)}${a.detail?.reason ? ` — ${a.detail.reason}` : ""}`,
@@ -98,7 +94,7 @@ export function normalizeParse(data, preset) {
     intent: data.intent === "purchase" && missing.length ? "missing_info" : data.intent,
     item: data.item || preset?.item || "",
     estimated_cost: data.estimated_cost ?? "",
-    vendor: data.vendor || preset?.vendor || "",
+    vendor: data.vendor || "",
     quotes_mentioned: data.quotes_mentioned ?? 0,
     requester: data.requester?.name || preset?.requester || "",
     department: data.requester?.department || preset?.dept || "",

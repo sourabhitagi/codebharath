@@ -46,12 +46,14 @@ def _money(text):
 def _fallback(text, session):
     lower = text.casefold()
     intent = "purchase"
-    if re.search(r"\b(any update|follow[- ]?up|status of|what happened to)\b", lower):
+    if re.search(r"\b(any news|any update|follow[- ]?up|status of|what happened to)\b", lower):
         intent = "follow_up"
     elif re.search(r"\b(what|which|how|who)\b.*\b(policy|approval|quotes?|approves?)\b", lower):
         intent = "policy_question"
     vendors = session.scalars(select(Vendor.name)).all() if session is not None else []
     matches = [v for v in vendors if re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", text, re.I)]
+    if not matches:
+        matches = [v for v in vendors if re.search(r"\b" + re.escape(v.split()[0]) + r"\b", text, re.I)]
     purchase = re.search(r"\b(?:purchase|buy|order|need|request)\s+(.+?)(?=\s+(?:for|from|at|costing|worth)\b|[.;\n₹]|$)", lower)
     item = purchase[1].strip() if purchase else None
     quantity = None
@@ -64,12 +66,20 @@ def _fallback(text, session):
     if not item:
         keyword = re.search(r"\b(laptop|monitor|printer|software|desk|scanner|router|tablet|chair)s?\b", lower)
         item = keyword[0] if keyword else None
+    if item and re.search(r"\bmy " + re.escape(item) + r"\b", lower) and "a new one" in lower:
+        quantity = 1
+    if item and re.search(r"\b(a|an|one) (new )?" + re.escape(item) + r"\b", lower):
+        quantity = quantity or 1
+    amounts = re.findall(r"(?<![\d,])\d{1,3}(?:,\d{2})*,\d{3}(?![\d,])", lower)
+    total = _money(text)
+    if total is None and len(amounts) == 1:
+        total = int(amounts[0].replace(",", ""))
     reason = re.search(r"\b(?:because|reason:)\s+([^.;\n]+)", text, re.I)
     reason = reason[1].strip() if reason else None
     urgent = bool(re.search(r"\burgent(?:ly)?\b", lower))
     quotes = re.search(r"\b(\d{1,3})\s+quotes?\b", lower)
     return ParsedFields(intent=intent, item=item, quantity=quantity,
-                        estimated_cost=_money(text), vendor=matches[0] if len(matches) == 1 else None,
+                        estimated_cost=total, vendor=matches[0] if len(matches) == 1 else None,
                         reason=reason, urgent=urgent, urgent_reason=reason if urgent else None,
                         quotes_mentioned=int(quotes[1]) if quotes else None)
 
@@ -79,11 +89,7 @@ def parse_request(raw_text, session=None):
     try:
         result = dict(_call("parse_request", raw_text))
         parser_source = result.get("parser_source")
-        # Integration adapter: Sourabh's schema is wider than the backend's.
-        # Map extra intents and integral floats instead of discarding the
-        # whole AI result (vendor onboarding is a purchase from a pending
-        # vendor in this workflow; unknown still needs human confirmation).
-        if result.get("intent") in ("vendor_onboarding", "unknown"):
+        if result.get("intent") == "unknown":
             result["intent"] = "purchase"
         for key in ("quantity", "estimated_cost", "quotes_mentioned"):
             value = result.get(key)
@@ -96,7 +102,12 @@ def parse_request(raw_text, session=None):
     except Exception:
         fields = _fallback(raw_text, session)
         source = "fallback"
-    return {**fields.model_dump(), "missing_fields": missing_fields(fields),
+    missing = missing_fields(fields)
+    if fields.vendor and session is not None and fields.intent in ("purchase", "vendor_onboarding"):
+        status = session.scalar(select(Vendor.status).where(Vendor.name == fields.vendor))
+        if status == "blacklisted":
+            missing = []  # Report P-03 even if price and quantity were omitted.
+    return {**fields.model_dump(), "missing_fields": missing,
             "parsed_by": source, "parser_source": parser_source}
 
 

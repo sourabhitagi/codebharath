@@ -57,14 +57,14 @@ def test_frontend_cors(engine, origin):
 
 def test_manager_review_on_missing_delegate(engine):
     with Session(engine) as session, session.begin():
-        session.get(User, "E10").delegate_id = None
+        session.get(User, "E05").delegate_id = None
     with TestClient(create_app(engine)) as client:
-        response = client.post("/requests", json={"source_id": "R004", "vendor": "V06", "quantity": 1,
+        response = client.post("/requests", json={"source_id": "R009", "vendor": "V06", "quantity": 1,
                                                    "estimated_cost": 25001, "item": "workbench"})
         result = response.json()
         assert result["policy"]["flag_for_human"] is True
         step = next(s for s in result["steps"] if s["key"] == "approval_1")
-        assert step["original_owner_id"] == "E10" and step["owner_user_id"] == "E05"
+        assert step["original_owner_id"] == "E05" and step["owner_user_id"] == "E12"
         assert any(e["policy_code"] == "P-07" for e in result["audit"])
         assert not result["approvals"] and not result["tool_calls"]
 

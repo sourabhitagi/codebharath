@@ -14,7 +14,7 @@ def main():
         ref = load(session)
     for label, inp in [
         ("R001 example", PolicyInput(70000, "TechNova Systems", requester_id="E01",
-                                     department="Engineering", item="laptop", as_of=date(2026, 12, 20))),
+                                     department="Engineering", item="laptop", as_of=date(2026, 11, 3))),
         ("Budget exception", PolicyInput(620000, "TechNova Systems", quote_count=2,
                                          department="Engineering")),
     ]:

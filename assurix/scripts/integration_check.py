@@ -72,14 +72,14 @@ check("R005 trap alert", any(t["policy_code"] == "P-03" for t in d["trap_alerts"
 for rid in ("R009", "R010"):
     c.post("/requests/parse", json={"source_id": rid})
     c.post("/requests", json={"source_id": rid, "intent": "purchase", "item": "desks",
-           "quantity": 2, "estimated_cost": 22000, "vendor": "OfficeWorks"})
+           "quantity": 1, "estimated_cost": 22000, "vendor": "Karnataka Furniture Works"})
 d = detail("R010")
 check("R010 split trap", any(t["policy_code"] == "P-05" for t in d["trap_alerts"]),
       str([t["trap_type"] for t in d["trap_alerts"]]))
 # R011 sensitive software: security review before approval
 c.post("/requests/parse", json={"source_id": "R011"})
 c.post("/requests", json={"source_id": "R011", "intent": "purchase", "item": "sensitive software license",
-       "quantity": 1, "estimated_cost": 90000, "vendor": "Nimbus Software"})
+       "quantity": 1, "estimated_cost": 90000, "vendor": "DataSafe Analytics"})
 d = detail("R011")
 check("R011 security review step", any(s["key"] == "security_review" for s in d["steps"]))
 d = act_ready("R011")
@@ -102,7 +102,7 @@ check("sandbox chains grow", [len(chains[a]) for a in sorted(chains)] == [1, 1, 
 check("sandbox zero writes", len(c.get("/requests").json()) == before)
 # Analytics bottleneck
 a = c.get("/analytics/bottlenecks").json()
-check("analytics finance bottleneck", "Finance" in str(a.get("biggest_internal_bottleneck") or ""),
+check("analytics finance bottleneck", a["biggest_internal_bottleneck"]["step"] == "finance_approval",
       str(a.get("biggest_internal_bottleneck")))
 
 # --- Simple-demo scenarios (manual submit, same payloads as /demo page) ---
@@ -130,7 +130,7 @@ def prepare(d):
     return d
 
 # Duplicate approval prevention (backend, not button disabling)
-d = prepare(manual("E01", "monitor", 25000, "Vertex Electronics"))
+d = prepare(manual("E01", "monitor", 25000, "Sahyadri Office Supplies"))
 step = next(s for s in d["steps"] if s["status"] == "WAITING_APPROVAL")
 r1 = c.post(f"/steps/{step['id']}/approve", json={"actor_id": step["owner_user_id"], "reason": "Approved after verification"})
 r2 = c.post(f"/steps/{step['id']}/approve", json={"actor_id": step["owner_user_id"], "reason": "Approved after verification"})
@@ -144,7 +144,7 @@ d = prepare(d)
 keys = [s["key"] for s in d["steps"]]
 check("budget exception step exists", "budget_exception_approval" in keys, str(keys))
 # Rejection stops workflow
-d = prepare(manual("E15", "executive chair", 40000, "OfficeWorks"))
+d = prepare(manual("E15", "executive chair", 40000, "Karnataka Furniture Works"))
 step = next(s for s in d["steps"] if s["status"] == "WAITING_APPROVAL")
 r = c.post(f"/steps/{step['id']}/reject", json={"actor_id": step["owner_user_id"], "reason": "Not required this quarter"})
 check("rejection stops workflow", r.json()["status"] == "REJECTED", r.json()["status"])

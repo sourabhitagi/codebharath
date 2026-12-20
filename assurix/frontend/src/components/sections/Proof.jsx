@@ -30,7 +30,7 @@ export function SandboxPanel() {
         const r = await evaluateSandbox({
           id: "SANDBOX", requester: "Rohan Desai", dept, item: "Sandbox purchase",
           amount, vendor, quotes, urgent: false, approverOnLeave: leave,
-          date: leave ? "2026-11-12" : "2026-12-02", sensitive: vendor === "Nimbus Software",
+          date: leave ? "2026-11-12" : "2026-12-02", sensitive: vendor === "DataSafe Analytics",
         });
         if (live) setResult(r);
       } finally { if (live) setBusy(false); }
@@ -40,7 +40,7 @@ export function SandboxPanel() {
 
   const amountStops = [24000, 70000, 210000, 620000];
   const amountIndex = Math.max(0, amountStops.indexOf(amount));
-  const tierLabel = (a) => a === "Vikram Sen" ? "Director" : a === "Meera Shah" ? "Finance Head" : a === "Kavya Menon" ? "Delegate" : amount <= 25000 ? "Line Manager" : "Department Head";
+  const tierLabel = (a) => a === "Arjun Mehta" ? "Director" : a === "Lakshmi Iyer" ? "Finance Head" : a === "Shweta Pawar" ? "Delegate" : amount <= 25000 ? "Line Manager" : "Department Head";
   return (
     <div className="glass p-6 md:p-8">
       <div className="flex flex-wrap justify-between gap-3 items-center">
@@ -98,7 +98,7 @@ export function SandboxPanel() {
                 </motion.span>
               ))}
             </AnimatePresence>
-            <span className="glass px-4 py-2.5 !rounded-full text-sm border-mint/40">PO · Aditi Kulkarni</span>
+            <span className="glass px-4 py-2.5 !rounded-full text-sm border-mint/40">PO · Divya Bhat</span>
           </div>
           {result && (
             <>

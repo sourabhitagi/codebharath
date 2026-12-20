@@ -58,7 +58,7 @@ def test_r001(ref):
     result = evaluate(ref)
     assert result.decision == "workflow_created"
     assert result.approvers == ["Department Head"]
-    assert result.proposed_owner_ids == ["E02"]
+    assert result.proposed_owner_ids == ["E05"]
     assert result.vendor_status == "approved" and result.budget_status == "within_budget"
     assert result.policy_codes == ["P-01", "P-02", "P-03", "P-04", "P-09", "P-10"]
     assert result.quotes_missing == 2
@@ -74,14 +74,14 @@ def test_blueprint(ref):
     assert result.approvers == ["Department Head", "Finance Head", "Director"]
     assert result.quotes_required == 3 and result.quotes_missing == 1
     assert result.budget_status == "exception_required"
-    assert result.expected_wait == "Finance median 63.4h"
-    assert result.expected_wait_hours_total == pytest.approx(99.413)
+    assert result.expected_wait == "Finance median 61.8h"
+    assert result.expected_wait_hours_total == pytest.approx(93.191667)
     assert result.vendor_status == "approved"
 
 
 @pytest.mark.parametrize("vendor,decision", [
-    ("V02", "blocked"), ("Pending Office Supplies", "paused"), ("unverified", "paused"),
-    (None, "missing_information"), (" V01 ", "workflow_created"),
+    ("V08", "blocked"), ("Shree Ganesh Traders", "paused"), ("unverified", "paused"),
+    (None, "missing_information"), (" V02 ", "workflow_created"),
     ("v01", "paused"), ("technova SYSTEMS", "workflow_created"),
 ])
 def test_vendor_status(ref, vendor, decision):
@@ -102,7 +102,7 @@ def test_security(ref):
 def test_budget_and_split(ref):
     assert evaluate(ref, amount=380000).budget_status == "within_budget"
     assert evaluate(ref, amount=380001).budget_status == "exception_required"
-    result = evaluate(ref, vendor="V03", requester_id="E09", amount=44000,
+    result = evaluate(ref, vendor="V03", requester_id="E02", amount=44000,
                       purchase_amount=22000, aggregated_from=("R009",))
     assert result.approvers == ["Department Head"] and "P-05" in result.policy_codes
     split = evaluate(ref, amount=410000, purchase_amount=200000, aggregated_from=("R002",))
@@ -125,23 +125,21 @@ def test_invalid(ref, fields, missing):
 
 
 def test_leave_and_self(ref):
-    for day in (18, 20, 26):
-        result = evaluate(ref, department="D05", requester_id="E12", as_of=date(2026, 12, day))
-        assert result.delegate == "Divya Rao" and result.proposed_owner_ids == ["E11"]
+    for day in (9, 15, 20):
+        result = evaluate(ref, as_of=date(2026, 11, day))
+        assert result.delegate == "Shweta Pawar" and result.proposed_owner_ids == ["E16"]
         assert "P-07" in result.policy_codes
-    assert evaluate(ref, department="D05", requester_id="E12",
-                    as_of=date(2026, 12, 27)).proposed_owner_ids == ["E10"]
-    assert evaluate(ref, approver_on_leave=True).delegate == "Kavya Menon"
+    assert evaluate(ref, as_of=date(2026, 11, 21)).proposed_owner_ids == ["E05"]
     assert evaluate(ref, approver_on_leave=True, as_of=date(2027, 1, 1)).decision == "paused"
-    assert evaluate(ref, requester_id="E08", approver_on_leave=True).decision == "paused"
-    self_request = evaluate(ref, requester_id="E02")
-    assert self_request.proposed_owner_ids == ["E05"] and "P-08" in self_request.policy_codes
-    assert evaluate(ref, requester_id="E05", department="D07").decision == "paused"
+    assert evaluate(ref, requester_id="E16", as_of=date(2026, 11, 18)).decision == "paused"
+    self_request = evaluate(ref, requester_id="E05")
+    assert self_request.proposed_owner_ids == ["E12"] and "P-08" in self_request.policy_codes
+    assert evaluate(ref, requester_id="E05", as_of=date(2026, 11, 26)).decision == "paused"
 
 
 def test_sla_and_urgency(ref):
     assert approval_deadlines(datetime(2026, 12, 18, 10), ref) == (
-        datetime(2026, 12, 19, 10), datetime(2026, 12, 20, 10))
+        datetime(2026, 12, 21, 10), datetime(2026, 12, 22, 10))
     assert evaluate(ref, urgent=True, urgent_reason="training").quotes_required == 2
 
 

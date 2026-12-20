@@ -89,19 +89,24 @@ def _complete(session, row, step, body):
         step.data = {"outcome": outcome}
         if outcome == "fail":
             target, reason = "BLOCKED", "security_review_failed"
-    elif step.key == "vendor_onboarding":
+    elif step.key in ("vendor_onboarding", "vendor_finance"):
         outcome = data.get("outcome")
-        if outcome not in ("approved", "rejected"):
-            _invalid("Vendor onboarding requires approved or rejected")
+        if outcome not in ("approved", "rejected") or not body.reason:
+            _invalid("A named reviewer must confirm or reject with a reason")
         step.data = {"outcome": outcome}
         if outcome == "rejected":
             target = "REJECTED"
+        elif step.key == "vendor_onboarding":
+            if data.get("documents_verified") is not True:
+                _invalid("Verify GST, PAN and bank proof before proceeding")
+            step.data = {**step.data, "documents_verified": True}
         else:
             vendor = session.get(Vendor, row.vendor_id)
-            if not vendor or vendor.status not in {"pending", "approved"}:
-                raise AppError(409, "vendor_blocked", "Vendor cannot be onboarded")
+            if not vendor or vendor.status not in ("pending_onboarding", "approved"):
+                raise AppError(409, "vendor_blocked", "Vendor status changed")
             vendor.status = "approved"
-            _refresh(session, row)
+            row.policy_result_json = {**row.policy_result_json, "vendor_status": "approved",
+                                      "decision": "vendor_onboarded", "blocking_reasons": []}
             audit.write(session, row.id, actor, "vendor_approved", "P-03",
                         {"reason": reason, "vendor_id": vendor.id})
     elif step.key != "delivery_confirmation":
@@ -109,7 +114,8 @@ def _complete(session, row, step, body):
     transition(step, target, session=session, actor=actor, reason=reason)
     if target == "COMPLETED":
         ref = reference_data.load(session)
-        if step.key == "vendor_onboarding":
+        if step.key == "vendor_finance" and row.intent == "purchase":
+            _refresh(session, row)
             workflow_engine.check_onboarded(session, row, ref)
         steps = planner.release_ready(session, row, ref)
         if step.key == "delivery_confirmation":

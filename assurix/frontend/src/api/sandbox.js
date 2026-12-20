@@ -18,7 +18,7 @@ export const evaluateSandbox = async (ctx) => {
     if (dept) remaining = dept.budget_remaining;
   } catch { /* static seed balance fallback */ }
   return {
-    approvers: (data.proposed_owner_ids?.length ? data.proposed_owner_ids.map(nameOf) : data.approvers) || [],
+    approvers: (data.proposed_owner_ids?.length ? data.proposed_owner_ids.map((id, i) => id ? nameOf(id) : data.approvers[i]) : data.approvers) || [],
     approverRoles: data.approvers || [],
     notes: [...(data.blocking_reasons || []), ...(data.delegate ? [`Delegate: ${nameOf(data.delegate)} (P-07)`] : [])],
     quotesRequired: data.quotes_required,

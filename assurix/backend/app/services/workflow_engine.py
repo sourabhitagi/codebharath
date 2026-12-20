@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from .. import ai_adapter, config, tools_client
 from ..errors import AppError
-from ..models import Request, User, now
+from ..models import Request, User, Vendor, WorkflowStep, now
 from ..schemas import missing_fields
 from . import allocation, audit, reference_data, trap_detector as traps
 from .planner import plan, release_ready, _finance_owner, _original, _role_id
@@ -83,14 +83,21 @@ def _link(session, row, original):
 
 
 def confirm(session, body, user_id=None, *, revision=None):
-    if not body.source_id and missing_fields(body):
+    ref = None
+    candidate = None
+    if body.vendor and body.intent in ("purchase", "vendor_onboarding"):
+        ref = reference_data.load(session)
+        index = ref.vendors
+        candidate = index.get(body.vendor) or index.get(body.vendor.casefold())
+    blacklisted = candidate and candidate["status"] == "blacklisted"
+    if not body.source_id and missing_fields(body) and not blacklisted:
         raise AppError(422, "missing_information", "Complete the purchase fields before submission",
                        missing_fields=missing_fields(body), policy_code="P-10")
     row = revision or (_source(session, body.source_id) if body.source_id else _new(session, body, user_id))
     if row.status == "SUBMITTED":
         _move(session, row, "PARSED", "Fields submitted for validation")
     missing = missing_fields(body)
-    if missing:
+    if missing and not blacklisted:
         audit.write(session, row.id, "system", "missing_information",
                     "P-06" if missing == ["urgent_reason"] else "P-10",
                     {"reason": "Required fields missing", "missing_fields": missing})
@@ -118,10 +125,11 @@ def confirm(session, body, user_id=None, *, revision=None):
         traps.persist(session, row, [*traps.text_alerts(row.raw_text)[0], link_alert])
         return _link(session, row, original)
 
+    if row.intent == "vendor_onboarding" and not blacklisted:
+        return _onboarding(session, row, body.vendor, candidate)
     row.item, row.quantity, row.amount = body.item, body.quantity, body.estimated_cost
-    allocation.enforce(session, row)  # cumulative department limit, transactional
     row.reason, row.urgent, row.urgent_reason = body.reason, body.urgent, body.urgent_reason
-    ref = reference_data.load(session)
+    ref = ref or reference_data.load(session)
     vendor = ref.vendors.get(body.vendor) or ref.vendors.get(body.vendor.casefold())
     row.vendor_id = vendor["id"] if vendor else None
     row.vendor_name = vendor["name"] if vendor else body.vendor
@@ -129,6 +137,9 @@ def confirm(session, body, user_id=None, *, revision=None):
     traps.persist(session, row, alerts)
     if effects.stop_as_duplicate:
         return _link(session, row, get_request(session, effects.linked_request_ids[0]))
+    # A linked follow-up consumes no additional units.
+    if not blacklisted:
+        allocation.enforce(session, row)
     row.linked_request_ids = list(effects.linked_request_ids)
     row.combined_amount = effects.combined_amount
     response = _apply_policy(session, row, ref)
@@ -137,8 +148,43 @@ def confirm(session, body, user_id=None, *, revision=None):
     return response
 
 
+def _onboarding(session, row, name, candidate):
+    """Onboarding never creates a purchase or debits a budget."""
+    if candidate and candidate["status"] == "approved":
+        raise AppError(409, "conflict", "Vendor is already approved")
+    ref = reference_data.load(session)
+    vendor = session.get(Vendor, candidate["id"]) if candidate else None
+    if not vendor:
+        vendor = Vendor(id="NEW-" + row.id, name=name, status="pending_onboarding")
+        session.add(vendor)
+        session.flush()
+    row.vendor_id, row.vendor_name = vendor.id, vendor.name
+    row.policy_result_json = dict(decision="paused", vendor_status=vendor.status,
+        policy_codes=["P-03", "P-09"], blocking_reasons=[
+            "Verify GST certificate, PAN and bank proof. Procurement and Finance must confirm."])
+    _move(session, row, "POLICY_CHECKED", "Vendor review only", "P-03")
+    prior = []
+    for i, (key, role, label) in enumerate([
+            ("vendor_onboarding", "Procurement Head", "Verify GST, PAN and bank proof"),
+            ("vendor_finance", "Finance Head", "Confirm vendor onboarding")], 1):
+        owner = _role_id(ref, role)
+        if not owner or owner == row.requester_id:
+            raise AppError(409, "conflict", "Independent vendor reviewer required")
+        task = WorkflowStep(request_id=row.id, sequence=i, key=key, kind="task", name=label,
+            owner_role=role, owner_user_id=owner, original_owner_id=owner, policy_code="P-03",
+            depends_on=prior)
+        session.add(task)
+        session.flush()
+        prior = [task.id]
+    _move(session, row, "IN_PROGRESS", "Waiting for independent document verification", "P-03")
+    release_ready(session, row, ref)
+    return row, dict(decision="paused")
+
+
 def check_onboarded(session, row, ref):
     """A pending purchase first enters the active P-05 window on vendor approval."""
+    # Capacity may have changed while this vendor was blocked.
+    allocation.enforce(session, row)
     events, effects = traps.split(session, row, ref)
     if not events:
         return
@@ -197,7 +243,7 @@ def _apply_policy(session, row, ref):
             "recipient": "Procurement", "message": f"{row.id}: approved-vendor requirement failed"})
         return row, dict(decision=decision, message="Approved-vendor requirement failed",
                          procurement_notification=receipt.status)
-    pending = result.vendor_status == "pending"
+    pending = result.vendor_status == "pending_onboarding"
     if decision != "workflow_created" and not pending:
         reason = "vendor_unverified" if result.vendor_status == "unknown" else "human_review_required"
         _move(session, row, "BLOCKED", reason, "P-03" if reason == "vendor_unverified" else "P-09")

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Shell from "./Shell.jsx";
+import ProcessFlow from "../components/ProcessFlow.jsx";
 import TimelineStep from "../components/TimelineStep.jsx";
 import PolicyTrace from "../components/PolicyTrace.jsx";
 import TrapAlert from "../components/TrapAlert.jsx";
@@ -45,6 +46,7 @@ export default function Timeline() {
       )}
       {record && (
         <>
+          <ProcessFlow detail={record} />
           <div className="glass p-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-display text-2xl font-semibold">{record.ctx.item} · ₹{Number(record.ctx.amount).toLocaleString("en-IN")}</p>

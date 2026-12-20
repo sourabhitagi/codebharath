@@ -1,4 +1,5 @@
 """Standalone synthetic mock service. No email, payments or external orders are sent."""
+from contextlib import closing
 import csv,json,os,sqlite3,hashlib
 from datetime import datetime,timezone
 from pathlib import Path
@@ -14,7 +15,7 @@ VENDORS={x['id']:x for x in read_csv('vendors.csv')}
 app=FastAPI(title='ASSURIX synthetic mock tools',version='1.0',description='Local-only simulation; authorization and policy enforcement remain in the backend.')
 LOCK=Lock()
 def paths():
-    return Path(os.getenv('MOCK_TOOLS_DB',str(ROOT/'tools'/'runtime.sqlite3'))),Path(os.getenv('MOCK_TOOLS_LOG',str(ROOT/'tools'/'tools_log.jsonl')))
+    return Path(os.getenv('MOCK_TOOLS_DB',str(ROOT.parent.parent/'backend'/'meridian_tools.sqlite3'))),Path(os.getenv('MOCK_TOOLS_LOG',str(ROOT.parent.parent/'backend'/'meridian_tools_log.jsonl')))
 class Payload(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
     request_id:str=Field(min_length=1,max_length=100)
@@ -34,6 +35,19 @@ class Payload(BaseModel):
 def fail(code,message,status=422):
     raise HTTPException(status,detail={'error':code,'message':message})
 
+def approved_at_runtime(vid):
+    """Consult the local app for newly reviewed vendors. Never override a blacklist."""
+    source = VENDORS.get(vid)
+    if not vid or (source and source['status'] == 'blacklisted'):
+        return None
+    path = Path(os.getenv('MERIDIAN_APP_DB', ROOT.parent.parent / 'backend' / 'meridian.db'))
+    if not path.is_file():
+        return None
+    with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=2)) as db:
+        db.row_factory = sqlite3.Row
+        return db.execute("SELECT id,name,status FROM vendors WHERE id=? AND status='approved'", (vid,)).fetchone()
+
+
 def execute(tool,payload,header_key):
     key=payload.idempotency_key or header_key
     if not key: fail('missing_idempotency_key','Provide Idempotency-Key header or JSON field.')
@@ -48,6 +62,8 @@ def execute(tool,payload,header_key):
     if tool!='notify' and payload.purpose!='workflow_execution': fail('invalid_purpose','Operational alerts use notify.')
     if tool=='po':
         vendor=VENDORS.get(payload.vendor_id) if payload.vendor_id else next((v for v in VENDORS.values() if v['name'].casefold()==(payload.vendor or '').casefold()),None)
+        if not vendor or vendor['status']!='approved':
+            vendor = approved_at_runtime(payload.vendor_id)
         if not vendor or vendor['status']!='approved': fail('vendor_not_approved','Only approved demo vendors can receive POs.',403)
         if payload.vendor and vendor['name'].casefold()!=payload.vendor.casefold(): fail('vendor_mismatch','Vendor ID/name disagree.')
         if not payload.amount or not payload.item or not payload.quantity: fail('missing_po_fields','PO requires amount, item and quantity.')
@@ -59,7 +75,7 @@ def execute(tool,payload,header_key):
     dbfile,logfile=paths()
     dbfile.parent.mkdir(parents=True,exist_ok=True);logfile.parent.mkdir(parents=True,exist_ok=True)
     with LOCK:
-        with sqlite3.connect(dbfile,timeout=15) as db:
+        with closing(sqlite3.connect(dbfile, timeout=15)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS calls(key TEXT PRIMARY KEY,tool TEXT NOT NULL,request_id TEXT NOT NULL,digest TEXT NOT NULL,payload TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL)')
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_po_per_request ON calls(request_id) WHERE tool='po'")
             db.execute('BEGIN IMMEDIATE')
@@ -73,7 +89,7 @@ def execute(tool,payload,header_key):
                 result['po_id' if tool=='po' else 'message_id']=('PO-' if tool=='po' else tool.upper()+'-')+hashlib.sha256((tool+key).encode()).hexdigest()[:12].upper()
                 db.execute('INSERT INTO calls VALUES(?,?,?,?,?,?,?)',(key,tool,payload.request_id,digest,encoded,json.dumps(result),datetime.now(timezone.utc).isoformat()))
         # SQLite is authoritative; rebuild JSONL mirror under lock, including retries.
-        with sqlite3.connect(dbfile) as db:
+        with closing(sqlite3.connect(dbfile)) as db:
             records=db.execute('SELECT tool,payload,result,created_at FROM calls ORDER BY rowid').fetchall()
         tmp=logfile.with_suffix(logfile.suffix+'.tmp')
         tmp.write_text(''.join(json.dumps({'tool':t,'payload':json.loads(p),'result':json.loads(r),'created_at':dt},ensure_ascii=False)+'\n' for t,p,r,dt in records),encoding='utf-8')

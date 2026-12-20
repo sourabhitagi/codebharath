@@ -7,9 +7,9 @@ import { VENDORS } from "../mock/data.js";
 
 export default function Confirmation() {
   const navigate = useNavigate();
-  const stored = useMemo(() => { try { return JSON.parse(sessionStorage.getItem("assurix-parse")); } catch { return null; } }, []);
+  const stored = useMemo(() => { try { return JSON.parse(sessionStorage.getItem("assurix-meridian-parse")); } catch { return null; } }, []);
   const [fields, setFields] = useState(() => stored ? {
-    item: stored.parsed.item, amount: stored.parsed.estimated_cost || "",
+    item: stored.parsed.item || "", quantity: stored.parsed.quantity ?? "", amount: stored.parsed.estimated_cost || "",
     vendor: stored.parsed.vendor, quotes: stored.parsed.quotes_mentioned,
   } : null);
   const [busy, setBusy] = useState(false);
@@ -18,18 +18,23 @@ export default function Confirmation() {
   if (!stored) return <Shell kicker="App · /confirm" title="Confirmation"><Empty title="Nothing to confirm yet" sub="Pick a request in the inbox and analyse it first." /><Link to="/inbox" className="inline-block mt-6 px-6 py-3 rounded-full bg-white text-black font-semibold">Go to Inbox</Link></Shell>;
 
   const { preset, text, parsed } = stored;
+  const blocked = VENDORS[fields.vendor]?.status === "blacklisted";
+  const special = ["policy_question", "follow_up", "vendor_onboarding"].includes(parsed.intent) || blocked;
   const branch = {
+    vendor_onboarding: ["Vendor onboarding (P-03)", fields.vendor + " requires verification by Procurement and Finance."],
+    blacklisted: ["Blacklisted vendor (P-03)", fields.vendor + " cannot receive an order. Confirm to notify Procurement."],
     policy_question: ["Answered from policy text (P-01)", "Purchases up to ₹25,000 need line-manager approval; there is no no-approval tier. No workflow created."],
-    missing_info: ["Missing information", "Amount and vendor are unknown. ASSURIX asks instead of guessing — fill them in below to continue."],
-    follow_up: ["Linked to R001", "This follow-up attaches to Rohan's original laptop request. No duplicate workflow created."],
-  }[parsed.intent];
+    missing_info: ["Missing information", "Fill in the missing details below to continue."],
+    follow_up: ["Follow-up on R001", "Confirm to link this message to the original laptop request."],
+  }[blocked ? "blacklisted" : parsed.intent];
 
   const start = async () => {
-    const amount = parseInt(String(fields.amount).replace(/[^\d]/g, ""));
-    if (!amount) { setError({ message: "Amount is required before policy evaluation.", missing_fields: ["estimated_cost"] }); return; }
+    const amount = Number(String(fields.amount).replaceAll(",", ""));
+    if (!special && (!Number.isInteger(+fields.quantity) || +fields.quantity <= 0)) { setError({ message: "Enter a positive whole quantity." }); return; }
+    if (!special && (!Number.isSafeInteger(amount) || amount < 1)) { setError({ message: "Amount is required before policy evaluation.", missing_fields: ["estimated_cost"] }); return; }
     setBusy(true); setError(null);
     try {
-      const ctx = { ...preset, item: fields.item, amount, vendor: fields.vendor, quotes: parseInt(fields.quotes) || 0, quantity: parsed.quantity || preset.quantity || 1, intent: parsed.intent === "missing_info" ? "purchase" : parsed.intent };
+      const ctx = { ...preset, id: text === preset.text ? preset.id : null, text, item: fields.item, amount: amount || null, urgent: parsed.urgent, urgentReason: parsed.urgent_reason, vendor: fields.vendor, quotes: parseInt(fields.quotes) || 0, quantity: Number(fields.quantity) || null, intent: parsed.intent === "missing_info" ? "purchase" : parsed.intent };
       const record = await createRequest(ctx, text);
       navigate(`/requests/${encodeURIComponent(record?.id || ctx.id)}`);
     } catch (e) { setError(e); } finally { setBusy(false); }
@@ -42,6 +47,8 @@ export default function Confirmation() {
           <p className="font-mono text-[11px] tracking-widest text-cyan2 uppercase">Intent · {parsed.intent.replace("_", " ")}</p>
           <h2 className="font-display text-2xl font-semibold mt-2">{branch[0]}</h2>
           <p className="text-white/60 mt-2">{branch[1]}</p>
+          {special && <button disabled={busy} onClick={start} className="inline-block mt-5 mr-3 px-6 py-3 rounded-full bg-white text-black font-semibold">{busy ? "Submitting…" : "Confirm and process →"}</button>}
+          {special && error && <ErrorState error={error} />}
           {parsed.intent !== "missing_info" && <Link to="/inbox" className="inline-block mt-5 px-6 py-3 rounded-full bg-white text-black font-semibold">Back to Inbox</Link>}
         </div>
       )}
@@ -54,10 +61,12 @@ export default function Confirmation() {
             ))}
           </div>
           <div className="grid sm:grid-cols-2 gap-5 mt-7">
+            {!parsed.quantity && <label className="text-sm text-white/60">Quantity<input type="number" min="1" value={fields.quantity} onChange={(e) => setFields({ ...fields, quantity: e.target.value })} className="mt-2 w-full bg-black/35 border border-white/12 rounded-lg px-3.5 py-2.5 text-white" /></label>}
             <label className="text-sm text-white/60">Item<input value={fields.item} onChange={(e) => setFields({ ...fields, item: e.target.value })} className="mt-2 w-full bg-black/35 border border-white/12 rounded-lg px-3.5 py-2.5 text-white" /></label>
             <label className="text-sm text-white/60">Amount ₹<input inputMode="numeric" value={fields.amount} onChange={(e) => setFields({ ...fields, amount: e.target.value })} className="mt-2 w-full bg-black/35 border border-white/12 rounded-lg px-3.5 py-2.5 text-white" /></label>
             <label className="text-sm text-white/60">Vendor
               <select value={fields.vendor} onChange={(e) => setFields({ ...fields, vendor: e.target.value })} className="mt-2 w-full bg-black/40 border border-white/12 rounded-lg px-3.5 py-2.5 text-white">
+                {!parsed.vendor && <option value="">Select a vendor</option>}
                 {Object.entries(VENDORS).map(([n, v]) => <option key={n} value={n}>{n} — {v.status.replace("_", " ")}</option>)}
               </select>
             </label>

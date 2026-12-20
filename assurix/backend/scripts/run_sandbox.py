@@ -11,7 +11,7 @@ def main():
         ("Three quotes", {"quote_count": 3}),
         ("Operations", {"department": "Operations"}),
         ("Leave", {"approver_on_leave": True}),
-        ("Blacklisted", {"vendor": "V02"}), ("Pending", {"vendor": "V05"}),
+        ("Blacklisted", {"vendor": "V08"}), ("Pending", {"vendor": "V09"}),
         ("Software", {"vendor": "V04"}),
     ]
     print("ASSURIX | Read-only simulations | INR")

@@ -10,7 +10,7 @@ from reference_rules import (  # noqa: E402
     is_follow_up, resolve_self_approval,
 )
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "ps2_mock_company", "requests")
 
 
 def req(rid, dept, vendor, amount, date):

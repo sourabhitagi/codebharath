@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Intent = Literal["purchase", "policy_question", "follow_up"]
+Intent = Literal["purchase", "policy_question", "follow_up", "vendor_onboarding"]
 
 
 class SandboxInput(BaseModel):
@@ -71,6 +71,8 @@ class ParsedFields(BaseModel):
 
 
 def missing_fields(fields):
+    if fields.intent == "vendor_onboarding":
+        return [] if fields.vendor else ["vendor"]
     if fields.intent != "purchase":
         return []
     missing = []

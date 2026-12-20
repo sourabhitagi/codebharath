@@ -49,8 +49,8 @@ timeout /t 2 /nobreak >nul
 
 rem ---- Start mock tools and backend in their own windows ----
 echo [5/5] Starting mock tools :9000 and backend :8000...
-start "ASSURIX Mock Tools :9000 - keep open" cmd /k "cd backend && set MOCK_TOOLS_DB=mock_tools.sqlite3 && set MOCK_TOOLS_LOG=tools_log.jsonl && .venv\Scripts\python.exe -B -m uvicorn mock_server:app --app-dir ..\data\ps2_mock_company\tools --host 127.0.0.1 --port 9000"
-start "ASSURIX Backend :8000 - keep open" cmd /k "cd backend && .venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+start "ASSURIX Mock Tools :9000 - keep open" cmd /k "cd backend && set MOCK_TOOLS_DB=meridian_tools.sqlite3&& set MOCK_TOOLS_LOG=meridian_tools_log.jsonl&& .venv\Scripts\python.exe -B -m uvicorn mock_server:app --app-dir ..\data\ps2_mock_company\tools --host 127.0.0.1 --port 9000"
+start "ASSURIX Backend :8000 - keep open" cmd /k "cd backend && .venv\Scripts\python.exe -m uvicorn app.demo:app --host 127.0.0.1 --port 8000"
 
 rem ---- Wait until the backend actually answers before starting the frontend,
 rem ---- so the site never shows proxy ECONNREFUSED errors.

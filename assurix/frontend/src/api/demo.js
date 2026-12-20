@@ -27,7 +27,11 @@ export const actOnStep = (step, action, actorId, reason) => {
     body = { actor_id: actorId, data: {} };
     if (step.key === "quote_collection") body.data = { quotes_received: step.quotesNeeded || 2 };
     if (step.key === "security_review") body.data = { outcome: "pass" };
-    if (step.key === "vendor_onboarding") body.data = { outcome: "approved" };
+    if (["vendor_onboarding", "vendor_finance"].includes(step.key)) {
+      if (!window.confirm(step.key === "vendor_onboarding" ? "Have you verified the GST certificate, PAN and bank proof?" : "Confirm Finance review of the vendor?")) throw { message: "Review remains pending." };
+      body.reason = reason || "Vendor documents verified";
+      body.data = { outcome: "approved", documents_verified: true };
+    }
   } else {
     body = { actor_id: actorId, reason };
   }

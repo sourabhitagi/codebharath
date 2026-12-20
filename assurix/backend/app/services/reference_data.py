@@ -62,7 +62,7 @@ def load(session):
             raise ValueError("Provide DEMO_NOW or a single budget snapshot date")
         waits = defaultdict(list)
         for role, hours in session.execute(select(PastCase.owner_role, PastCase.wait_hours)
-                .where(PastCase.step.like("% approval"), PastCase.wait_hours.is_not(None))):
+                .where(PastCase.step.in_(("manager_approval", "dept_head_approval", "finance_approval", "director_approval")), PastCase.wait_hours.is_not(None))):
             waits[role].append(hours)
     return ReferenceData(
         users=freeze({u["id"]: u for u in people}),

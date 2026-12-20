@@ -32,7 +32,11 @@ async function act(requestId, stepKey, action, actor, reason) {
       const received = record?.raw?.request?.quotes_received ?? 0;
       body.data = { quotes_received: Math.max(1, required - received) };
     } else if (key === "security_review") body.data = { outcome: "pass" };
-    else if (key === "vendor_onboarding") body.data = { outcome: "approved" };
+    else if (["vendor_onboarding", "vendor_finance"].includes(key)) {
+      if (!window.confirm(key === "vendor_onboarding" ? "Have you verified the GST certificate, PAN and bank proof?" : "Confirm Finance review of the vendor?")) throw { message: "Review remains pending." };
+      body.reason = reason || "Vendor documents verified";
+      body.data = { outcome: "approved", documents_verified: true };
+    }
     if (reason) body.reason = reason;
   }
   const data = await apiFetch(`/steps/${stepId}/${action}`, post(body), () =>

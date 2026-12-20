@@ -51,6 +51,7 @@ class Vendor(Base):
     __tablename__ = "vendors"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False)
+    note = Column(Text)
     category = Column(String)
     status = Column(String, nullable=False)
 
@@ -198,9 +199,9 @@ class Delegation(Base):
 class HistoricalCase(Base):
     __tablename__ = "historical_cases"
     case_id = Column(String, primary_key=True)
-    requester_id = user_ref(True)
-    department_id = Column(String, ForeignKey("departments.id"), nullable=False, index=True)
-    vendor_id = Column(String, ForeignKey("vendors.id"), nullable=False, index=True)
+    requester_id = user_ref()
+    department_id = Column(String, ForeignKey("departments.id"), index=True)
+    vendor_id = Column(String, ForeignKey("vendors.id"), index=True)
     amount = Column(Integer, nullable=False)
     currency = Column(String, nullable=False)
     created_at = Column(DateTime, nullable=False)
@@ -218,7 +219,8 @@ class PastCase(Base):
     case_id = Column(String, ForeignKey("historical_cases.case_id"), index=True, nullable=False)
     sequence = Column(Integer, nullable=False)
     owner_role = Column(String, nullable=False)
-    owner_id = Column(String, nullable=False)
+    source_department = Column(String)
+    owner_id = Column(String)
     owner_user_id = Column(String, Computed("NULLIF(owner_id, 'SYSTEM')"),
                            ForeignKey("users.id"), index=True)
     ready_at = Column(DateTime, nullable=False)

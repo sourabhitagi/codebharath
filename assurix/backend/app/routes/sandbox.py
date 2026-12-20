@@ -31,4 +31,10 @@ def evaluate(body: SandboxInput, request: Request):
     if errors:
         raise AppError(422, "validation_error", "Unknown sandbox reference",
                        detail={"fields": errors})
-    return policy_engine.evaluate_policy(policy_engine.PolicyInput(**body.model_dump()), ref)
+    day = ref.as_of
+    if body.approver_on_leave:
+        department = policy_engine.lookup_reference(ref.departments, body.department)
+        owner = ref.users.get(department["head_id"])
+        if owner and owner["leave_start"]:
+            day = owner["leave_start"]
+    return policy_engine.evaluate_policy(policy_engine.PolicyInput(**body.model_dump(), as_of=day), ref)

@@ -1,5 +1,5 @@
 import { apiFetch, post } from "./client.js";
-import { nameOf } from "./adapter.js";
+import { nameOf, normalizeDetail } from "./adapter.js";
 // P-06 demo control: run the SLA escalation scan with a simulated clock,
 // entirely from the website. Escalation reroutes to delegate/manager;
 // it never auto-approves.
@@ -18,7 +18,6 @@ export async function runEscalationScan(daysAhead = 3) {
   };
 }
 export async function retryExecution(requestId) {
-  const { normalizeDetail } = await import("./adapter.js");
   const data = await apiFetch(`/requests/${encodeURIComponent(requestId)}/retry-execution`, post({}), () => {
     throw { error: "unreachable", message: "Retry needs the backend running.", missing_fields: [] };
   });
